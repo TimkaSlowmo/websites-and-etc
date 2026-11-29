@@ -107,9 +107,13 @@ Return ONLY a JSON object, no markdown:
 }
 
 How to read the layout:
+- The sheet may also show parts of OTHER sketches cut off at the edges of the photo. Read only the main, complete product (with its own dimensions); ignore cut-off fragments and their numbers.
+- A dimension written next to a LEFT or RIGHT edge is a HEIGHT; a dimension written above or below a horizontal edge is a WIDTH. If a vertical dimension spans only part of the height (e.g. "700" next to a transom), it is a ROW height — never a column width. The dimension along the whole edge is the overall size: do not add part sizes to it.
+- Two parallel lines drawn close together along an edge show the profile thickness or a dimension line — they are not a separate section.
 - Lines that cross the whole frame define the sections. A line that divides only ONE section (e.g. a short horizontal line inside the left column that does not continue into the right column) splits that section into cells. Example: 1200 wide, 2700 high, left column 800 split into 1700 (top) + 1000 (bottom), right column 400 not split → split "columns", sections [ {800, cells [1700, 1000]}, {400, cells [2700]} ].
 - Example: door 1000×2000 with a 700 transom on top → split "rows", sections [ {700, cells [1000]}, {1300, cells [1000 door]} ].
 - Dimension chains are written along the edges; section sizes must add up to the width (columns) or height (rows), and cell sizes must add up to the other dimension.
+- Diagonal lines inside a pane are NEVER divisions — they are always opening symbols, even when drawn roughly or overlapping.
 - Opening symbols: two lines from the corners of a pane meeting at a point (apex). The apex points to the HANDLE side, the hinges are on the opposite side. Apex at the left or right edge → "turn", hinge on the other side. Apex at the top edge → "tilt", hinge "bottom". Apex at the bottom edge → "top_hung", hinge "top". A side apex AND a top apex in one pane → "tilt_turn", hinge = the side hinge. No lines → "fixed", hinge "none". Arrows → "slide".
 - A cell that reaches the floor in a door product and opens is a door leaf ("door": true).
 - Checklists like "1. Высота ✓ 2. Ширина ✓ 3. Система BKT 77 ..." — put every item with its value into "info".
@@ -581,9 +585,61 @@ const normLabel = (l) => String(l || "").toLowerCase().replace(/^\s*\d+[.)]\s*/,
 const close = (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.03;
 const layoutKey = (l) => l.split + ":" + l.sections.map((s) => s.cells.length).join(",");
 
+const written = (s, v) => (s.numbers || []).map(parseNum).some((n) => n === v || n * 10 === v || n * 1000 === v);
+
+/**
+ * Модель сложила части в общий размер, которого на чертеже нет (фрамуга 700 + «2000» = 2700),
+ * а другая модель взяла написанный общий размер 2000. Пересобираем первую сетку под 2000:
+ * часть, равная общему размеру, — это и есть весь размер, остальные написанные части сохраняем (700 + 1300).
+ */
+export function refitTotal(spec, axis, total) {
+  const s = JSON.parse(JSON.stringify(spec));
+  const fit = (sizes) => {
+    const fixed = sizes.map((v) => v < total && written(s, v));
+    const fixedSum = sizes.reduce((a, v, i) => a + (fixed[i] ? v : 0), 0);
+    const free = sizes.map((_, i) => i).filter((i) => !fixed[i]);
+    const rem = total - fixedSum;
+    if (!free.length || rem < 100 * free.length) return null;
+    const freeSum = free.reduce((a, i) => a + sizes[i], 0) || 1;
+    const out = sizes.map((v, i) => (fixed[i] ? v : Math.round((rem * v) / freeSum)));
+    out[free[free.length - 1]] += total - out.reduce((a, b) => a + b, 0);
+    return out;
+  };
+  const lay = s.layout;
+  const alongSections = (axis === "height") === (lay.split === "rows");
+  if (alongSections) {
+    const sizes = fit(lay.sections.map((x) => x.size_mm));
+    if (!sizes) return null;
+    lay.sections.forEach((x, i) => { x.size_mm = sizes[i]; });
+  } else {
+    for (const x of lay.sections) {
+      const sizes = fit(x.cells.map((c) => c.size_mm));
+      if (!sizes) return null;
+      x.cells.forEach((c, i) => { c.size_mm = sizes[i]; });
+    }
+  }
+  s[axis + "_mm"] = total;
+  s._layout_ok = true;
+  return s;
+}
+
 /** Сверка ответов моделей: согласие повышает уверенность, расхождение даёт варианты на выбор, доп. информация объединяется. */
 export function reconcile(specs) {
   const order = (s) => (VISION_MODELS.indexOf(s.model) + 1 || 99);
+  // Одна модель сложила части в несуществующий общий размер — добавляем её сетку, пересобранную под написанный размер
+  if (specs.length === 2) {
+    const extra = [];
+    for (const [x, y] of [[specs[0], specs[1]], [specs[1], specs[0]]]) {
+      for (const [axis, other] of [["width", "height_mm"], ["height", "width_mm"]]) {
+        const k = axis + "_mm";
+        if (x._layout_ok && close(x[other], y[other]) && !close(x[k], y[k]) && !written(x, x[k]) && written(y, y[k]) && written(x, y[k])) {
+          const r = refitTotal(x, axis, y[k]);
+          if (r) extra.push(r);
+        }
+      }
+    }
+    specs = [...specs, ...extra];
+  }
   let ranked = [...specs].sort((a, b) => selfScore(b) - selfScore(a) || order(a) - order(b));
   // Обе сетки сходятся, но разные: берём ту, что объясняет больше выписанных размеров; при равенстве — более простую.
   if (ranked.length > 1 && ranked[0]._layout_ok && ranked[1]._layout_ok && layoutKey(ranked[0].layout) !== layoutKey(ranked[1].layout)
@@ -655,7 +711,8 @@ function colourText(c) {
   return s;
 }
 
-export function buildRenderPrompt(spec) {
+/** Описание сетки словами: «top 0.70 m high row: 1.00 m tilt-in sash; bottom 1.30 m high row: 1.00 m fixed glazing». */
+export function describeLayout(spec) {
   const W = spec.width_mm || 1300;
   const H = spec.height_mm || 1400;
   const m = (v) => (v / 1000).toFixed(2) + " m";
@@ -671,6 +728,16 @@ export function buildRenderPrompt(spec) {
       .join(" and ");
     return `${pos} ${m(s.size_mm)} ${lay.split === "columns" ? "wide column" : "high row"}: ${cells}`;
   });
+  const panes = lay.sections.reduce((n, x) => n + x.cells.length, 0);
+  const handles = lay.sections.reduce((n, x) => n + x.cells.filter((c) => c.door || (c.opening !== "fixed" && c.opening !== "slide")).length, 0);
+  return { parts, panes, handles };
+}
+
+export function buildRenderPrompt(spec) {
+  const W = spec.width_mm || 1300;
+  const H = spec.height_mm || 1400;
+  const m = (v) => (v / 1000).toFixed(2) + " m";
+  const { parts } = describeLayout(spec);
   const kind = { door: "aluminium entrance door with glazed panels", facade: "aluminium curtain-wall facade glazing", balcony_block: "aluminium balcony door and window block", partition: "aluminium glazed partition" }[spec.product] || "aluminium window";
   const frame = colourText(spec.color);
   return (
@@ -691,8 +758,19 @@ export function buildReferencePrompt(spec, style) {
   return (
     `Image 0 is an exact elevation drawing of an ${kind}: the dark bars are the frame, mullions, transoms and sash profiles, the light-blue areas are glass, small dark marks are handles. ` +
     `Create a photorealistic photo of exactly this ${kind}. Keep exactly the same overall proportions, the same number and positions of mullions, transoms and opening sashes, and the same handle positions as in image 0 — do not add or remove any divisions. ` +
+    layoutSentence(spec) +
     `Slim thermally broken aluminium profiles, ${colourText(spec.color)} frame, realistic double-glazed units with subtle reflections. ` +
     `${STYLE_TEXT[style] || STYLE_TEXT.facade}. No text, no dimension lines, no arrows, no labels, no people, no watermark.`
+  );
+}
+
+/** Точный состав для модели-рисовальщика: сколько стёкол и ручек, где они — чтобы не дорисовывала импосты и ручки. */
+function layoutSentence(spec) {
+  const { parts, panes, handles } = describeLayout(spec);
+  return (
+    `It has exactly ${panes} glass pane${panes === 1 ? "" : "s"}: ${parts.join("; ")}. ` +
+    (handles ? `Exactly ${handles} handle${handles === 1 ? "" : "s"}, only on the opening sashes. ` : "No handles: all glazing is fixed. ") +
+    `Fixed panes have no handle and no extra mullion. `
   );
 }
 

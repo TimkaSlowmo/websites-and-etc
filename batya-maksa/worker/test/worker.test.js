@@ -205,3 +205,28 @@ test("render: лимит исчерпан — 429 с понятным текст
   assert.equal(res.status, 429);
   assert.equal((await res.json()).error, "ai_quota");
 });
+
+test("дверь 1000×2000 с фрамугой 700: «700 + 2000 = 2700» пересобирается в 700 + 1300 под написанные 2000", async () => {
+  const { normalizeSpec, reconcile } = await import("../src/index.js");
+  const gemma = normalizeSpec({
+    numbers: ["1000", "700", "2000"], width_mm: 1000, height_mm: 2700, product: "door", confidence: 0.8,
+    layout: { split: "rows", sections: [
+      { size_mm: 700, cells: [{ size_mm: 1000, opening: "tilt", hinge: "bottom" }] },
+      { size_mm: 2000, cells: [{ size_mm: 1000, opening: "fixed", hinge: "none" }] }] },
+  });
+  gemma.model = "@cf/google/gemma-4-26b-a4b-it";
+  const mistral = normalizeSpec({
+    numbers: ["1000", "700", "2000"], width_mm: 1000, height_mm: 2000, product: "window", confidence: 0.9,
+    layout: { split: "columns", sections: [
+      { size_mm: 700, cells: [{ size_mm: 1000, opening: "turn", hinge: "right" }, { size_mm: 1000, opening: "fixed", hinge: "none" }] },
+      { size_mm: 300, cells: [{ size_mm: 2000, opening: "fixed", hinge: "none" }] }] },
+  });
+  mistral.model = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+  const r = reconcile([mistral, gemma]);
+  assert.equal(r.width_mm, 1000);
+  assert.equal(r.height_mm, 2000);
+  assert.equal(r.layout.split, "rows");
+  assert.deepEqual(r.layout.sections.map((x) => x.size_mm), [700, 1300]);
+  assert.equal(r.layout.sections[0].cells[0].opening, "tilt");
+  assert.equal(r.layout.sections[1].cells[0].opening, "fixed");
+});
