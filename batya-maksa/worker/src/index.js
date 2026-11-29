@@ -770,7 +770,8 @@ function layoutSentence(spec) {
   return (
     `It has exactly ${panes} glass pane${panes === 1 ? "" : "s"}: ${parts.join("; ")}. ` +
     (handles ? `Exactly ${handles} handle${handles === 1 ? "" : "s"}, only on the opening sashes. ` : "No handles: all glazing is fixed. ") +
-    `Fixed panes have no handle and no extra mullion. `
+    `Every fixed pane is ONE single undivided sheet of glass: no vertical bar, no mullion, no handle, no second sash inside it. ` +
+    `Do not turn it into a door or a double casement. `
   );
 }
 
