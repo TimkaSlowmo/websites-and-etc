@@ -61,7 +61,7 @@ export default {
     try {
       if (path === "/analyze" && Array.isArray(body.debug_models)) return json(await analyzeDebug(env, body.image, body.debug_models, body.debug_schema !== false, body.debug_extra));
       if (path === "/analyze") return json({ spec: await analyze(env, body.image) });
-      if (path === "/render") return json(await render(env, body.spec, body.scheme, body.style));
+      if (path === "/render") return json(await render(env, body.spec, body.scheme, body.style, body.debug_model));
       return json({ error: "not_found" }, 404);
     } catch (e) {
       if (e instanceof AIError) return json({ error: e.code, message: e.message }, e.status);
@@ -781,7 +781,7 @@ export function renderSize(spec) {
   return r >= 1 ? { width: 1024, height: snap(1024 / r) } : { width: snap(1024 * r), height: 1024 };
 }
 
-async function render(env, spec, scheme, style) {
+async function render(env, spec, scheme, style, debugModel) {
   if (!spec) throw new Error("spec is required");
   if (scheme) {
     const bytes = b64ToBytes(scheme);
@@ -789,7 +789,9 @@ async function render(env, spec, scheme, style) {
     const { width, height } = renderSize(spec);
     const prompt = buildReferencePrompt(spec, style);
     let lastErr;
-    for (const model of REFERENCE_MODELS) {
+    // debug_model — только для сравнения моделей при отладке (из списка разрешённых)
+    const models = REFERENCE_MODELS.includes(debugModel) ? [debugModel] : REFERENCE_MODELS;
+    for (const model of models) {
       try {
         const form = new FormData();
         form.append("prompt", prompt);
