@@ -1,0 +1,216 @@
+{
+ "door4": {
+  "width_mm": 1600,
+  "height_mm": 2200,
+  "product": "door",
+  "layout": {
+   "split": "columns",
+   "sections": [
+    {
+     "size_mm": 800,
+     "cells": [
+      {
+       "size_mm": 2200,
+       "opening": "turn",
+       "hinge": "left",
+       "inward": true,
+       "door": true
+      }
+     ]
+    },
+    {
+     "size_mm": 800,
+     "cells": [
+      {
+       "size_mm": 2200,
+       "opening": "turn",
+       "hinge": "right",
+       "inward": true,
+       "door": true
+      }
+     ]
+    }
+   ]
+  },
+  "system": "",
+  "info": [
+   {
+    "label": "Левая створка",
+    "value": "пасив."
+   },
+   {
+    "label": "Правая створка",
+    "value": "актив."
+   },
+   {
+    "label": "актив.",
+    "value": "left"
+   },
+   {
+    "label": "пассив.",
+    "value": "right"
+   }
+  ],
+  "notes": "1600x2200 double door, right leaf active, left leaf passive",
+  "confidence": 0.9,
+  "inward": true,
+  "numbers": [
+   "1600",
+   "2200"
+  ]
+ },
+ "arch1": {
+  "width_mm": 1400,
+  "height_mm": 2600,
+  "product": "window",
+  "layout": {
+   "split": "rows",
+   "sections": [
+    {
+     "size_mm": 500,
+     "cells": [
+      {
+       "size_mm": 1400,
+       "opening": "tilt_turn",
+       "hinge": "left",
+       "inward": true,
+       "door": false
+      }
+     ]
+    },
+    {
+     "size_mm": 2100,
+     "cells": [
+      {
+       "size_mm": 700,
+       "opening": "fixed",
+       "hinge": "none",
+       "inward": true,
+       "door": false
+      },
+      {
+       "size_mm": 700,
+       "opening": "fixed",
+       "hinge": "none",
+       "inward": true,
+       "door": false,
+       "parts": [
+        {
+         "size_mm": 1500,
+         "opening": "tilt_turn",
+         "hinge": "left",
+         "inward": true,
+         "door": false
+        },
+        {
+         "size_mm": 600,
+         "opening": "fixed",
+         "hinge": "none",
+         "inward": true,
+         "door": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "system": "",
+  "info": [
+   {
+    "label": "услуга",
+    "value": "гиба"
+   },
+   {
+    "label": "Верхняя арка",
+    "value": "500 мм"
+   }
+  ],
+  "notes": "1400 2600 500 верхняя арка 500 1500 600",
+  "confidence": 0.5,
+  "inward": true,
+  "shape": {
+   "kind": "arch",
+   "rise_mm": 500
+  },
+  "numbers": [
+   "1400",
+   "2600",
+   "500",
+   "1500",
+   "600"
+  ]
+ },
+ "facade5": {
+  "width_mm": 5300,
+  "height_mm": 3500,
+  "product": "window",
+  "layout": {
+   "split": "rows",
+   "sections": [
+    {
+     "size_mm": 1200,
+     "cells": [
+      {
+       "size_mm": 5300,
+       "opening": "fixed",
+       "hinge": "none",
+       "inward": true,
+       "door": false
+      }
+     ]
+    },
+    {
+     "size_mm": 2300,
+     "cells": [
+      {
+       "size_mm": 1325,
+       "opening": "tilt_turn",
+       "hinge": "left",
+       "inward": true,
+       "door": false
+      },
+      {
+       "size_mm": 1325,
+       "opening": "tilt_turn",
+       "hinge": "left",
+       "inward": true,
+       "door": false
+      },
+      {
+       "size_mm": 1325,
+       "opening": "tilt_turn",
+       "hinge": "right",
+       "inward": true,
+       "door": false
+      },
+      {
+       "size_mm": 1325,
+       "opening": "tilt_turn",
+       "hinge": "left",
+       "inward": true,
+       "door": false
+      }
+     ]
+    }
+   ]
+  },
+  "system": "BKF 50",
+  "info": [
+   {
+    "label": "Система",
+    "value": "BKF 50"
+   }
+  ],
+  "notes": "BKF 50 5300 2300 4200 3500 1700 1300 1300",
+  "confidence": 0.5,
+  "inward": true,
+  "numbers": [
+   "5300",
+   "3500",
+   "1200",
+   "2300",
+   "1300"
+  ]
+ }
+}

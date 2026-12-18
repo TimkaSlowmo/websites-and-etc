@@ -331,3 +331,86 @@ test("analyze: сложное изделие — второй проход пр�
   assert.strictEqual(out.spec.layout.sections[0].cells[0].leaves, 2);
   assert.strictEqual(out.spec.refined, true);
 });
+
+// ---- Правила после ИИ и подсказки второму проходу (по реальным ответам моделей на чертежи заказчика) ----
+import { readFileSync } from "node:fs";
+import { postFix, activeSide, refineIssues, agreedNumbers, layoutWords, REFINE_PROMPT } from "../src/index.js";
+const photos = JSON.parse(readFileSync(new URL("./fixtures/photos.json", import.meta.url), "utf8"));
+
+test("postFix: две дверные створки + «актив./пассив.» → одна двухстворчатая (штульп), активная справа", () => {
+  const s = postFix(normalizeSpec(photos.door4));
+  assert.strictEqual(s.layout.sections.length, 1);
+  const c = s.layout.sections[0].cells[0];
+  assert.deepStrictEqual([s.layout.sections[0].size_mm, c.size_mm, c.leaves, c.joint, c.active, c.door, c.opening], [1600, 2200, 2, "shtulp", "right", true, "turn"]);
+  assert.strictEqual(s.sashes.length, 1);
+  assert.strictEqual(s.type, "entrance_door");
+  // Повторно — без изменений
+  assert.deepStrictEqual(postFix(s).layout, s.layout);
+});
+
+test("activeSide: голоса по фразам, «пасив.» с одной с, противоречивые пары не перевешивают", () => {
+  assert.deepStrictEqual(activeSide(photos.door4), { mentioned: true, side: "right" });
+  assert.deepStrictEqual(activeSide({ info: [{ label: "Левая створка", value: "активная" }], notes: "" }), { mentioned: true, side: "left" });
+  assert.deepStrictEqual(activeSide({ info: [], notes: "неактивная створка" }).mentioned, true);
+  assert.deepStrictEqual(activeSide({ info: [], notes: "1400 2600" }), { mentioned: false, side: null });
+});
+
+test("postFix: без надписей две створки не склеиваются; несколько пар — тоже не трогаем", () => {
+  const plain = JSON.parse(JSON.stringify(photos.door4));
+  plain.info = []; plain.notes = "1600 2200";
+  assert.strictEqual(postFix(normalizeSpec(plain)).layout.sections.length, 2);
+  const many = JSON.parse(JSON.stringify(photos.door4));
+  many.width_mm = 3200;
+  many.layout.sections = [...many.layout.sections, ...JSON.parse(JSON.stringify(many.layout.sections))];
+  assert.strictEqual(postFix(normalizeSpec(many)).layout.sections.length, 4);
+});
+
+test("postFix: ряд со створками в одной строке (rows) склеивается в пару без потери фрамуги", () => {
+  const s = postFix(normalizeSpec({
+    width_mm: 1500, height_mm: 2600, product: "door", notes: "левая пассив, правая актив",
+    layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ size_mm: 1500, opening: "fixed" }] },
+      { size_mm: 2100, cells: [{ size_mm: 750, opening: "turn", hinge: "left", door: true }, { size_mm: 750, opening: "turn", hinge: "right", door: true }] }] },
+  }));
+  assert.deepStrictEqual(s.layout.sections.map((x) => x.cells.length), [1, 1]);
+  assert.deepStrictEqual([s.layout.sections[1].cells[0].size_mm, s.layout.sections[1].cells[0].leaves, s.layout.sections[1].cells[0].active], [1500, 2, "right"]);
+});
+
+test("postFix: сегмент арки не бывает поворотным; откидная фрамуга остаётся", () => {
+  const s = postFix(normalizeSpec(photos.arch1));
+  assert.strictEqual(s.layout.sections[0].cells[0].opening, "fixed");
+  assert.strictEqual(s.layout.sections[1].cells[1].parts[0].opening, "tilt_turn");
+  const t = JSON.parse(JSON.stringify(photos.arch1));
+  t.layout.sections[0].cells[0].opening = "tilt";
+  assert.strictEqual(postFix(normalizeSpec(t)).layout.sections[0].cells[0].opening, "tilt");
+});
+
+test("postFix: система BKF 50 → фасад", () => {
+  assert.strictEqual(postFix(normalizeSpec(photos.facade5)).product, "facade");
+  assert.strictEqual(postFix(normalizeSpec({ ...photos.facade5, system: "BKT 77", info: [], notes: "" })).product, "window");
+});
+
+test("refineIssues: неиспользованные размеры (только те, что выписали обе модели), расхождения, форма, пара", () => {
+  const a = normalizeSpec(photos.facade5);
+  const b = normalizeSpec({ ...photos.facade5, numbers: ["5300", "3500", "1300", "4200"],
+    layout: { split: "columns", sections: [{ size_mm: 1700, cells: [{ opening: "fixed" }] }, { size_mm: 3600, cells: [{ opening: "fixed" }] }] } });
+  const nums = agreedNumbers([a, b]);
+  assert.deepStrictEqual(nums.sort(), [1300, 3500, 5300]);
+  const issues = refineIssues(a, b, nums);
+  assert.ok(issues[0].includes("1300") && !issues[0].includes("4200"), issues[0]);
+  assert.ok(issues.some((x) => x.includes("disagree about the divisions")));
+  const tri = normalizeSpec({ width_mm: 2100, height_mm: 2300, notes: "за сложность", layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  assert.ok(refineIssues(tri, null, []).some((x) => x.includes("за сложность")));
+  const arch = normalizeSpec({ width_mm: 1400, height_mm: 2600, info: [{ label: "услуга", value: "гиба" }], layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  assert.ok(refineIssues(arch, null, []).some((x) => x.includes("bending")));
+  assert.ok(refineIssues(normalizeSpec(photos.door4), null, []).some((x) => x.includes("leaves 2")));
+});
+
+test("REFINE_PROMPT: оба прочтения словами и проблемы", () => {
+  const a = postFix(normalizeSpec(photos.arch1));
+  const words = layoutWords(a);
+  assert.ok(words.startsWith("1400×2600 window, arch with rise 500, rows top→bottom"), words);
+  assert.ok(words.includes("700 divided across into (1500 tilt_turn hinges left + 600 fixed)"), words);
+  const p = REFINE_PROMPT(a, normalizeSpec(photos.facade5), ["x problem"]);
+  assert.ok(p.includes("Reading B") && p.includes("- x problem") && p.includes('"layout"'));
+  assert.ok(!REFINE_PROMPT(a, null, []).includes("Reading B"));
+});
