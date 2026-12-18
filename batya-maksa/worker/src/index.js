@@ -315,7 +315,9 @@ export function agreeProbes(a, b) {
   const same = (x, y) => (x !== null && x === y ? x : null);
   let outline = null;
   if (a.outline && b.outline && (a.outline === "rect") === (b.outline === "rect")) outline = a.outline === b.outline ? a.outline : "nonrect";
-  const out = { outline, v: same(a.v, b.v), h: same(a.h, b.h), panes: same(a.panes, b.panes) };
+  // Линии «через всё изделие» и число стёкол однозначны только у прямоугольника: у арки и треугольника модели считают по-разному
+  const rect = outline === "rect";
+  const out = { outline, v: rect ? same(a.v, b.v) : null, h: rect ? same(a.h, b.h) : null, panes: rect ? same(a.panes, b.panes) : null };
   return Object.values(out).some((x) => x !== null) ? out : null;
 }
 

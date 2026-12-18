@@ -351,7 +351,9 @@ test("layoutLines и probeMatch: шов пары створок — линия, 
   assert.deepStrictEqual(probeMatch(arch, { outline: "arch", v: 0, h: 1, panes: 4 }).bad, []);
   assert.deepStrictEqual(probeMatch(arch, { outline: "rect", v: null, h: null, panes: null }).bad, ["outline"]);
   assert.deepStrictEqual(agreeProbes(normalizeProbe({ outline: "trapezoid", vertical_lines: 3, horizontal_lines: 0, panes: "5" }), normalizeProbe({ outline: "polygon", vertical_lines: 2, horizontal_lines: 0, panes: 5 })),
-    { outline: "nonrect", v: null, h: 0, panes: 5 });
+    { outline: "nonrect", v: null, h: null, panes: null });
+  assert.deepStrictEqual(agreeProbes(normalizeProbe({ outline: "rect", vertical_lines: 4, horizontal_lines: 1, panes: 12 }), normalizeProbe({ outline: "rect", vertical_lines: 3, horizontal_lines: 1, panes: 12 })),
+    { outline: "rect", v: null, h: 1, panes: 12 });
   assert.strictEqual(agreeProbes(normalizeProbe({ outline: "rect" }), normalizeProbe({ outline: "arch" })), null);
   assert.strictEqual(agreeProbes(null, normalizeProbe({ outline: "rect" })), null);
 });
