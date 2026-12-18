@@ -124,16 +124,25 @@ def colors():
 # ---------- Системы и правила расчёта ----------
 # base — от чего считается количество:
 #   frame_perimeter_m, impost_length_m, imposts, sash_perimeter_m, sashes, door_perimeter_m, doors,
-#   glass_perimeter_m, glass_area_m2, panes, door_width_m, vert_len_m, horiz_len_m, grid_len_m, area_m2, frame_corners
-def R(role, code, base, qty=1, profile=False, door_code=None, by_fill=None, plus=None):
+#   glass_perimeter_m, glass_area_m2, panes, door_width_m, vert_len_m, horiz_len_m, grid_len_m, area_m2, frame_corners,
+#   door_out_perimeter_m / door_in_perimeter_m — створки дверей наружу / внутрь, door_out_width_m / door_in_width_m — пороги,
+#   door_out_shtulp_m / door_in_shtulp_m — штульп двухстворчатой двери, sash_shtulp_m — штульп двухстворчатого окна
+def R(role, code, base, qty=1, profile=False, door_code=None, door_code_in=None, by_fill=None, by_height=None, plus=None):
+    """door_code — артикул для изделия «Дверь» (наружное открывание), door_code_in — для двери внутрь;
+    by_fill — по толщине заполнения, by_height — по высоте изделия (до max мм включительно)."""
     r = {"role": role, "code": code, "base": base, "qty": qty, "profile": profile}
     if plus:
         r["plus"] = [{"base": b, "qty": q} for b, q in plus]
     if door_code:
         r["door_code"] = door_code
+    if door_code_in:
+        r["door_code_in"] = door_code_in
     if by_fill:
         r["by_fill"] = [{"min": a, "max": b, "code": c} for a, b, c in by_fill]
         r.pop("code")
+    if by_height:
+        r["by_height"] = [{"max": m, "code": c} for m, c in by_height]
+        r.pop("code", None)
     return r
 
 
@@ -147,6 +156,8 @@ BKT_INNER_GASKET = [(20, 26, "EPDM0005"), (27, 28, "EPDM0004"), (29, 30, "EPDM00
 FST_GLASS_SUPPORT = [(10, 14, "FST.50.G0001"), (15, 20, "FST.50.G0002"), (21, 26, "FST.50.G0003"), (27, 32, "FST.50.G0004"),
                      (33, 38, "FST.50.G0005"), (39, 44, "FST.50.G0006"), (45, 50, "FST.50.G0007"), (51, 56, "FST.50.G0008"),
                      (57, 62, "FST.50.G0009")]
+FST_MULLIONS = [(3000, "FST.50.S0005"), (3800, "FST.50.S0006"), (4500, "FST.50.S0007")]
+FST_TRANSOMS = [(3000, "FST.50.R0005"), (3800, "FST.50.R0006"), (4500, "FST.50.R0007")]
 FST_THERMAL = [(16, 20, "PVI.CP.AF012"), (21, 26, "PVI.CP.AF018"), (27, 32, "PVI.CP.AF024"), (33, 38, "PVI.CP.AF030"),
                (39, 44, "PVI.CP.AF036"), (45, 50, "PVI.CP.AF042")]
 
@@ -170,12 +181,19 @@ SYSTEMS = [
             {"when": "frame_long", "role": "Рама", "code": "WDT.77.F0007", "text": "Сторона длиннее хлыста — усиленная рама 80×161 мм со стыковкой"},
         ],
         "rules": [
-            R("Рама", "WDT.77.F0002", "frame_perimeter_m", profile=True, door_code="WDT.77.F0004"),
+            # Дверь наружного открывания — профили T: рама F0004, створка V0007, штульп A0003, порог P0003;
+            # внутреннего — профили Z: рама F0005, створка V0008, штульп A0004, порог P0002; штапик двери — G0003.
+            R("Рама", "WDT.77.F0002", "frame_perimeter_m", profile=True, door_code="WDT.77.F0004", door_code_in="WDT.77.F0005"),
             R("Импост", "WDT.77.M0002", "impost_length_m", profile=True),
             R("Створка оконная", "WDT.77.V0018", "sash_perimeter_m", profile=True),
-            R("Створка дверная", "WDT.77.V0007", "door_perimeter_m", profile=True),
-            R("Порог", "WDT.77.P0002", "door_width_m", profile=True),
-            R("Штапик", None, "bead_length_m", profile=True, by_fill=BKT_BEADS),
+            R("Штульп оконный", "WDT.77.A0001", "sash_shtulp_m", profile=True),
+            R("Створка дверная T (наружу)", "WDT.77.V0007", "door_out_perimeter_m", profile=True),
+            R("Створка дверная Z (внутрь)", "WDT.77.V0008", "door_in_perimeter_m", profile=True),
+            R("Штульп дверной T (наружу)", "WDT.77.A0003", "door_out_shtulp_m", profile=True),
+            R("Штульп дверной Z (внутрь)", "WDT.77.A0004", "door_in_shtulp_m", profile=True),
+            R("Порог (наружу)", "WDT.77.P0003", "door_out_width_m", profile=True),
+            R("Порог (внутрь)", "WDT.77.P0002", "door_in_width_m", profile=True),
+            R("Штапик", None, "bead_length_m", profile=True, by_fill=BKT_BEADS, door_code="WDT.67.G0003"),
             R("Уплотнитель заполнения наружный", "EPDM0002", "glass_perimeter_m"),
             R("Уплотнитель заполнения внутренний", None, "glass_perimeter_m", by_fill=BKT_INNER_GASKET),
             R("Уплотнительный жгут штапика", "EPDM0024", "bead_length_m", qty=1.05),
@@ -206,8 +224,9 @@ SYSTEMS = [
         "fill_min": 10, "fill_max": 62, "fill_default": 32,
         "geo": {"frame_face": 12, "impost_face": 24, "sash_overlap": 6, "sash_face": 63, "door_face": 63, "bead_deduct": 0, "glass_gap": 3},
         "rules": [
-            R("Стойка 86 мм", "FST.50.S0005", "vert_len_m", profile=True),
-            R("Ригель 70 мм", "FST.50.R0004", "horiz_len_m", profile=True),
+            # Стойка и ригель по высоте изделия: до 3000 — S0005/R0005, до 3800 — S0006/R0006, до 4500 — S0007/R0007
+            R("Стойка", None, "vert_len_m", profile=True, by_height=FST_MULLIONS),
+            R("Ригель", None, "horiz_len_m", profile=True, by_height=FST_TRANSOMS),
             R("Прижимная планка", "FST.50.PP001", "grid_len_m", profile=True),
             R("Декоративная крышка стойки", "FST.50.CP002", "vert_len_m", profile=True),
             R("Декоративная крышка ригеля", "FST.50.CP001", "horiz_len_m", profile=True),
@@ -294,7 +313,8 @@ HARDWARE = [
     {"opening": "tilt", "name": "Фурнитура откидная", "price": 15000},
     {"opening": "top_hung", "name": "Фурнитура верхнеподвесная", "price": 18000},
     {"opening": "slide", "name": "Раздвижной механизм", "price": 45000},
-    {"opening": "door", "name": "Дверная фурнитура (петли, замок, ручки)", "price": 65000},
+    {"opening": "door", "name": "Дверная фурнитура, одностворчатая (петли, замок, ручки)", "price": 65000},
+    {"opening": "door_double", "name": "Дверная фурнитура, двухстворчатая (петли, замок, ручки, шпингалеты)", "price": 100000},
 ]
 
 
@@ -304,7 +324,7 @@ def main():
     missing = []
     for s in SYSTEMS:
         for r in s["rules"]:
-            for c in [r.get("code"), r.get("door_code")] + [x["code"] for x in r.get("by_fill", [])]:
+            for c in [r.get("code"), r.get("door_code"), r.get("door_code_in")] + [x["code"] for x in r.get("by_fill", []) + r.get("by_height", [])]:
                 if c and c not in codes:
                     missing.append((s["id"], c))
     if missing:
@@ -312,6 +332,8 @@ def main():
 
     catalog = {
         "version": 3,
+        # Ревизия правил: при новой ревизии приложение переносит правки цен пользователя на новый каталог
+        "revision": 2,
         "name": "BENKAM",
         "currency": "KZT",
         "vat_percent": 16,
@@ -321,6 +343,10 @@ def main():
         "install_per_m2": 9000,
         "install_min": 25000,
         "two_color_percent": 15,
+        # Фигурные изделия (арка, треугольник, трапеция…): наценка за сложность, % от стоимости изделия;
+        # арка — услуга гиба профиля, за метр дуги. Включаются переключателями у каждого изделия.
+        "complexity_percent": 15,
+        "bending_per_m": 5000,
         # Раскрой: длина хлыста (по артикулу или началу артикула), ширина пропила, обрезки с концов хлыста
         # (массивами, а не словарями: ключи словарей ломаются при snake_case-кодировании в iOS)
         "bar_default_mm": 6500,

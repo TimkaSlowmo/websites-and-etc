@@ -77,6 +77,17 @@ run() {
   adb shell input tap $((W*40/100)) $((H*53/100)); shot "$m-3-cell-editor" 3
   adb shell input keyevent KEYCODE_BACK; sleep 2
   for i in 4 5 6 7; do swipe; shot "$m-$i-result-scroll" 2; done
+  # Фигурные изделия и двухстворчатая дверь: арка (ОК-3), дверь со штульпом (ОК-4), треугольник (ОК-5)
+  start --ez demo true --ei current 2; shot "$m-2b-arch" 5
+  swipe; shot "$m-2c-arch-scroll" 2; swipe; shot "$m-2d-arch-scroll" 2
+  start --ez demo true --ei current 3; shot "$m-2e-door" 5
+  # нажатие по створке двери — редактор: «Створки», активная
+  adb shell input tap $((W*60/100)) $((H*53/100)); shot "$m-2f-door-editor" 3
+  if [ "$m" = light ]; then
+    has "Две, штульп" || { echo "В редакторе двери нет выбора створок"; FAIL=1; }
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  start --ez demo true --ei current 4; shot "$m-2g-triangle" 5
   if [ "$m" = light ]; then
     # Голубой размер на схеме: нажатие по ширине сверху — окно ввода, 1500, «Готово»
     start --ez demo true; sleep 4
@@ -91,7 +102,7 @@ run() {
     tap_top "Добавить" || { echo "Кнопка «Добавить» не найдена"; FAIL=1; }
     sleep 1; shot "$m-3d-add-menu" 1
     tap_text "Ввести вручную"; sleep 2
-    has "ОК-3" || { echo "Окно не добавилось в КП"; FAIL=1; }
+    has "ОК-6" || { echo "Окно не добавилось в КП"; FAIL=1; }
     shot "$m-3e-added" 1
     # Цифровое поле: клавиатура только с цифрами, ввод 1500, «Готово» прячет клавиатуру и применяет размер
     start --ez demo true; sleep 4

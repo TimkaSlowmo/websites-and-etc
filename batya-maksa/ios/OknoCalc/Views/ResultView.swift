@@ -5,7 +5,7 @@ struct ResultView: View {
     @EnvironmentObject private var catalogStore: CatalogStore
     @State private var tab = 0
     @State private var pdfURL: ShareFile?
-    @State private var editing: CellRect?
+    @State private var editing: EditTarget?
     @State private var expanded: Set<LineGroup> = []
     @State private var dim: SchemeDimension?
     @State private var dimText = ""
@@ -30,8 +30,8 @@ struct ResultView: View {
         }
         .keyboardDone()
         .sheet(item: $pdfURL) { f in ShareSheet(items: [f.url]).presentationDetents([.medium, .large]) }
-        .sheet(item: $editing) { r in
-            CellEditor(section: r.section, index: r.index).presentationDetents([.medium, .large])
+        .sheet(item: $editing) { t in
+            CellEditor(path: t.path).presentationDetents([.medium, .large])
         }
         .alert(dim?.title ?? "", isPresented: Binding(get: { dim != nil }, set: { if !$0 { dim = nil } })) {
             TextField("мм", text: $dimText).keyboardType(.numberPad)
@@ -71,7 +71,7 @@ struct ResultView: View {
                 case 0:
                     SchemeView(spec: vm.spec, frameHex: outside?.hex ?? "#45494E", selected: editing?.id, onTap: { r in
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        editing = r
+                        editing = EditTarget(path: r.path)
                     }, onDimension: { d in
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         dimText = "\(d.value)"
@@ -108,6 +108,7 @@ struct ResultView: View {
                 TextField("мм", value: Binding(get: { vm.spec.heightMm }, set: { vm.setSize(height: $0) }), format: .number.grouping(.never))
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             }
+            shapeRows()
             if vm.spec.layout.sections.count > 1 {
                 ForEach(Array(vm.spec.layout.sections.enumerated()), id: \.element.id) { si, s in
                     LabeledContent("\(vm.spec.layout.split.sectionName) \(si + 1), мм") {
@@ -136,6 +137,58 @@ struct ResultView: View {
             }
         }
 
+    }
+
+    /// Форма изделия и её размеры (арка, треугольник, трапеция, скос, многоугольник).
+    @ViewBuilder private func shapeRows() -> some View {
+        Picker("Форма", selection: Binding(get: { vm.spec.shape.kind }, set: { k in withAnimation(.snappy) { vm.setShape(k) } })) {
+            ForEach(ShapeKind.allCases) { Text($0.title).tag($0) }
+        }
+        let W = vm.spec.widthMm, H = vm.spec.heightMm
+        switch vm.spec.shape.kind {
+        case .rect:
+            EmptyView()
+        case .arch:
+            mmRow("Высота арки, мм", vm.spec.shape.riseMm) { vm.setArchRise($0) }
+        case .triangle:
+            mmRow("Вершина от левого края, мм", vm.spec.shape.apexMm) { vm.setTriangleApex($0) }
+        case .trapezoid:
+            let t = vm.spec.shape.trapezoidWidths(height: H)
+            mmRow("Ширина сверху, мм", t.top) { vm.setTrapezoid(top: $0) }
+            mmRow("Ширина снизу, мм", t.bottom) { vm.setTrapezoid(bottom: $0) }
+        case .slope:
+            let h = vm.spec.shape.slopeHeights(width: W, height: H)
+            mmRow("Высота слева, мм", h.left) { vm.setSlope(left: $0) }
+            mmRow("Высота справа, мм", h.right) { vm.setSlope(right: $0) }
+        case .polygon:
+            ForEach(Array(vm.spec.shape.points.enumerated()), id: \.offset) { i, pt in
+                HStack(spacing: 10) {
+                    Text(verbatim: "Точка \(i + 1)").foregroundStyle(.secondary)
+                    Spacer()
+                    Text("X").font(.caption).foregroundStyle(.secondary)
+                    TextField("X", value: Binding(get: { pt.first ?? 0 }, set: { vm.setPoint(i, x: $0) }), format: .number.grouping(.never))
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 64)
+                    Text("Y").font(.caption).foregroundStyle(.secondary)
+                    TextField("Y", value: Binding(get: { pt.count > 1 ? pt[1] : 0 }, set: { vm.setPoint(i, y: $0) }), format: .number.grouping(.never))
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 64)
+                    if vm.spec.shape.points.count > 3 {
+                        Button(role: .destructive) { withAnimation { vm.removePoint(i) } } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless).accessibilityLabel("Убрать точку")
+                    }
+                }
+
+            }
+            Button { withAnimation { vm.addPoint() } } label: { Label("Добавить точку", systemImage: "plus.circle") }
+            Text("Точки контура в мм от левого верхнего угла (X — вправо, Y — вниз).")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func mmRow(_ title: String, _ value: Int, _ set: @escaping (Int) -> Void) -> some View {
+        LabeledContent(title) {
+            TextField("мм", value: Binding(get: { value }, set: { v in withAnimation(.snappy) { set(v) } }), format: .number.grouping(.never))
+                .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+        }
     }
 
     @ViewBuilder private func warningsSections(_ b: PriceBreakdown?) -> some View {
@@ -227,6 +280,24 @@ struct ResultView: View {
                 colorRow("Цвет внутри", vm.selection.colorInsideId.isEmpty ? nil : catalog.color(vm.selection.colorInsideId), emptyText: "Как снаружи")
             }
             if vm.options.scope == .turnkey { Toggle("Монтаж", isOn: $vm.selection.installation) }
+            let kind = Outline.kind(vm.spec)
+            if kind != .rect {
+                Toggle(isOn: Binding(get: { !vm.selection.complexityOff }, set: { on in withAnimation { vm.selection.complexityOff = !on } })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("За сложность")
+                        Text(verbatim: "+\(Int(catalog.complexity))% к стоимости · \(vm.spec.shape.kind.title.lowercased())").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if kind == .arch {
+                Toggle(isOn: Binding(get: { !vm.selection.bendingOff }, set: { on in withAnimation { vm.selection.bendingOff = !on } })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Услуга гиба")
+                        Text(verbatim: String(format: "%.2f м дуги × %@", Outline.arcLength(vm.spec) / 1000, Money.format(catalog.bending, currency: catalog.currency)))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
         }
 
     }
@@ -244,25 +315,25 @@ struct ResultView: View {
                         Spacer()
                         Text(verbatim: "\(s.sizeMm) мм").foregroundStyle(.secondary)
                     }
-                    ForEach(Array(s.cells.enumerated()), id: \.element.id) { ci, c in
-                        Button {
-                            if let r = vm.spec.cellRects.first(where: { $0.section == si && $0.index == ci }) { editing = r }
-                        } label: {
+                    ForEach(flatCells(s.cells, [si])) { item in
+                        Button { editing = EditTarget(path: item.path) } label: {
                             HStack {
-                                Image(systemName: c.door ? "door.left.hand.open" : (c.opening == .fixed ? "square" : "macwindow"))
+                                Image(systemName: item.cell.isSplit ? "square.split.2x1" : (item.cell.door ? "door.left.hand.open" : (item.cell.opening == .fixed ? "square" : "macwindow")))
                                     .foregroundStyle(Theme.accent).frame(width: 22)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: "Ячейка \(ci + 1) · \(c.sizeMm) мм").foregroundStyle(.primary)
-                                    Text(cellSummary(c)).font(.caption).foregroundStyle(.secondary)
+                                    Text(verbatim: CellEditor.shortTitle(item.path) + " · \(item.cell.sizeMm) мм")
+                                        .foregroundStyle(.primary)
+                                    Text(cellSummary(item.cell)).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }
+                            .padding(.leading, CGFloat(item.path.count - 2) * 22)
                         }
                         .buttonStyle(.plain)
                     }
                     HStack {
-                        Button { withAnimation { vm.splitCell(section: si, index: s.cells.count - 1) } } label: {
+                        Button { withAnimation { vm.splitCell([si, s.cells.count - 1]) } } label: {
                             Label(vm.spec.layout.split == .columns ? "Разделить по высоте" : "Разделить по ширине", systemImage: "rectangle.split.2x1")
                         }
                         .font(.footnote)
@@ -280,7 +351,7 @@ struct ResultView: View {
                 Label("Добавить \(vm.spec.layout.split == .columns ? "колонку" : "ряд")", systemImage: "plus.circle")
             }
         } header: { Text("Сетка и створки") }
-        footer: { Text("Колонки — деление сверху донизу, ряды — слева направо. Ячейка делит только свою секцию.") }
+        footer: { Text("Колонки — деление сверху донизу, ряды — слева направо. Ячейка делит только свою секцию, часть — только свою ячейку.") }
 
     }
 
@@ -421,10 +492,28 @@ struct ResultView: View {
     }
 
     private func cellSummary(_ c: Cell) -> String {
+        if c.isSplit { return "Разделена поперёк на \(c.parts.count)" }
         var parts = [c.door ? "Дверь, " + c.opening.title.lowercased() : c.opening.title]
-        if c.hinge != .none { parts.append(c.hinge.title.lowercased()) }
+        if c.isPair {
+            parts.append("две створки \(c.joint.title.lowercased()), активная \(c.active.title.lowercased())")
+        } else if c.hinge != .none { parts.append(c.hinge.title.lowercased()) }
         if c.opening != .fixed { parts.append(c.inward ? "внутрь" : "наружу") }
         return parts.joined(separator: ", ")
+    }
+
+    /// Ячейка секции или часть ячейки — строка списка «Сетка и створки».
+    struct FlatCell: Identifiable {
+        let id: String
+        let path: [Int]
+        let cell: Cell
+    }
+
+    /// Ячейки секции с частями — плоским списком в порядке обхода.
+    private func flatCells(_ cells: [Cell], _ path: [Int]) -> [FlatCell] {
+        cells.enumerated().flatMap { i, c -> [FlatCell] in
+            let p = path + [i]
+            return [FlatCell(id: c.id.uuidString, path: p, cell: c)] + (c.isSplit ? flatCells(c.parts, p) : [])
+        }
     }
 
     private func colorRow(_ title: String, _ c: ColorItem?, emptyText: String = "—") -> some View {
@@ -591,68 +680,111 @@ struct MaterialsView: View {
     }
 }
 
-/// Редактор одной ячейки: открывание, петли, дверь, направление, размер, деление.
+/// Что редактируется: ячейка (часть) по пути [секция, ячейка, часть, …].
+struct EditTarget: Identifiable, Equatable {
+    var path: [Int]
+    var id: String { path.map(String.init).joined(separator: "-") }
+}
+
+/// Редактор ячейки: открывание, петли, одна или две створки (штульп / импост, активная), дверь, направление, размер, деление.
 struct CellEditor: View {
     @EnvironmentObject private var vm: EstimateViewModel
     @Environment(\.dismiss) private var dismiss
-    let section: Int
-    let index: Int
+    let path: [Int]
 
     var body: some View {
         NavigationStack {
             if let cell = current {
                 Form {
-                    Section {
-                        Picker("Открывание", selection: bind(\.opening, cell)) {
-                            ForEach(Opening.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    } header: { Text("Открывание") }
-                    if cell.opening.hinges.count > 1 {
-                        Section("Петли") {
-                            Picker("Петли", selection: bind(\.hinge, cell)) {
-                                ForEach(cell.opening.hinges) { Text($0.title).tag($0) }
-                            }
-                            .pickerStyle(.segmented)
-                        }
-                    }
-                    if cell.opening != .fixed {
+                    if cell.isSplit {
                         Section {
-                            Toggle("Дверная створка", isOn: bind(\.door, cell))
-                            Picker("Направление", selection: bind(\.inward, cell)) {
-                                Text("Внутрь").tag(true)
-                                Text("Наружу").tag(false)
+                            Label("Ячейка разделена поперёк на \(cell.parts.count) части. Нажмите на часть на схеме или в списке «Сетка и створки», чтобы выбрать открывание.",
+                                  systemImage: "square.split.2x1").font(.callout)
+                            Button { withAnimation { vm.unsplit(path) } } label: {
+                                Label("Убрать деление поперёк", systemImage: "rectangle")
                             }
-                            .pickerStyle(.segmented)
+                        }
+                    } else {
+                        Section {
+                            Picker("Открывание", selection: bind(\.opening, cell)) {
+                                ForEach(Opening.allCases) { Text($0.title).tag($0) }
+                            }
+                            .pickerStyle(.inline)
+                            .labelsHidden()
+                        } header: { Text("Открывание") }
+                        if cell.opening.canPair {
+                            Section {
+                                Picker("Створки", selection: Binding(get: { cell.isPair ? (cell.joint == .shtulp ? 1 : 2) : 0 }, set: { v in
+                                    withAnimation(.snappy) { vm.updateCell(path) { c in c.leaves = v == 0 ? 1 : 2; if v == 1 { c.joint = .shtulp } else if v == 2 { c.joint = .impost } } }
+                                })) {
+                                    Text("Одна").tag(0)
+                                    Text("Две, штульп").tag(1)
+                                    Text("Две, импост").tag(2)
+                                }
+                                .pickerStyle(.segmented)
+                                if cell.isPair {
+                                    Picker("Активная створка", selection: bind(\.active, cell)) {
+                                        ForEach(LeafSide.allCases) { Text($0.title).tag($0) }
+                                    }
+                                    .pickerStyle(.segmented)
+                                }
+                            } header: { Text("Створки") }
+                            footer: {
+                                Text(cell.isPair
+                                     ? (cell.joint == .shtulp ? "Штульп — на пассивной створке, без импоста. Пассивная открывается после активной." : "Между створками неподвижный импост.")
+                                     : "Двухстворчатая: две створки в одном проёме — со штульпом или с импостом.")
+                            }
+                        }
+                        if cell.opening.hinges.count > 1 && !cell.isPair {
+                            Section("Петли") {
+                                Picker("Петли", selection: bind(\.hinge, cell)) {
+                                    ForEach(cell.opening.hinges) { Text($0.title).tag($0) }
+                                }
+                                .pickerStyle(.segmented)
+                            }
+                        }
+                        if cell.opening != .fixed {
+                            Section {
+                                Toggle("Дверная створка", isOn: bind(\.door, cell))
+                                Picker("Направление", selection: bind(\.inward, cell)) {
+                                    Text("Внутрь").tag(true)
+                                    Text("Наружу").tag(false)
+                                }
+                                .pickerStyle(.segmented)
+                            }
                         }
                     }
                     Section("Размер") {
-                        let sec = vm.spec.layout.sections[section]
-                        if sec.cells.count > 1 {
-                            LabeledContent(vm.spec.layout.split == .columns ? "Высота, мм" : "Ширина, мм") {
-                                TextField("мм", value: Binding(get: { cell.sizeMm }, set: { vm.setCellSize(section: section, index: index, $0) }),
+                        let many = vm.spec.siblings(of: path).count > 1
+                        let vertical = vm.spec.axis(depth: path.count) == .y
+                        if many {
+                            LabeledContent(vertical ? "Высота, мм" : "Ширина, мм") {
+                                TextField("мм", value: Binding(get: { cell.sizeMm }, set: { vm.setCellSize(path, $0) }),
                                           format: .number.grouping(.never))
                                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                             }
                         } else {
-                            LabeledContent(vm.spec.layout.split == .columns ? "Высота" : "Ширина", value: "\(cell.sizeMm) мм")
+                            LabeledContent(vertical ? "Высота" : "Ширина", value: "\(cell.sizeMm) мм")
                         }
-                        LabeledContent(vm.spec.layout.split == .columns ? "Ширина колонки" : "Высота ряда", value: "\(sec.sizeMm) мм")
                     }
                     Section {
-                        Button { withAnimation { vm.splitCell(section: section, index: index) } } label: {
-                            Label("Разделить ячейку пополам", systemImage: "rectangle.split.2x1")
+                        Button { withAnimation { vm.splitCell(path) } } label: {
+                            Label(vm.spec.axis(depth: path.count) == .y ? "Разделить по высоте пополам" : "Разделить по ширине пополам", systemImage: "rectangle.split.1x2")
                         }
-                        if vm.spec.layout.sections[section].cells.count > 1 {
-                            Button(role: .destructive) { vm.removeCell(section: section, index: index); dismiss() } label: {
+                        if !cell.isSplit {
+                            Button { withAnimation { vm.splitAcross(path) } } label: {
+                                Label(vm.spec.axis(depth: path.count) == .y ? "Разделить по ширине (поперёк)" : "Разделить по высоте (поперёк)", systemImage: "rectangle.split.2x1")
+                            }
+                        }
+                        if vm.spec.siblings(of: path).count > 1 {
+                            Button(role: .destructive) { vm.removeCell(path); dismiss() } label: {
                                 Label("Убрать деление (объединить)", systemImage: "rectangle")
                             }
                         }
                     }
                 }
                 .keyboardDone()
-                .navigationTitle("\(vm.spec.layout.split.sectionName) \(section + 1), ячейка \(index + 1)")
+                .navigationTitle(path.count > 2 ? Self.shortTitle(path) : "\(vm.spec.layout.split.sectionName) \(path[0] + 1), ячейка \(path[1] + 1)")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { dismiss() } } }
             } else {
@@ -661,14 +793,17 @@ struct CellEditor: View {
         }
     }
 
-    private var current: Cell? {
-        guard vm.spec.layout.sections.indices.contains(section), vm.spec.layout.sections[section].cells.indices.contains(index) else { return nil }
-        return vm.spec.layout.sections[section].cells[index]
+    private var current: Cell? { vm.spec.cell(at: path) }
+
+    /// «Ячейка 2» или «Часть 2.1» (часть ячейки, разделённой поперёк).
+    static func shortTitle(_ path: [Int]) -> String {
+        if path.count > 2 { return "Часть " + path.dropFirst().map { String($0 + 1) }.joined(separator: ".") }
+        return "Ячейка \(path.count > 1 ? path[1] + 1 : 1)"
     }
 
     private func bind<T>(_ kp: WritableKeyPath<Cell, T>, _ cell: Cell) -> Binding<T> {
         Binding(get: { current?[keyPath: kp] ?? cell[keyPath: kp] },
-                set: { v in withAnimation(.snappy) { vm.updateCell(section: section, index: index) { $0[keyPath: kp] = v } } })
+                set: { v in withAnimation(.snappy) { vm.updateCell(path) { $0[keyPath: kp] = v } } })
     }
 }
 

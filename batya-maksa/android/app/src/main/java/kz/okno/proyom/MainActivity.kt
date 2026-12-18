@@ -78,9 +78,9 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
             }
             ProyomTheme(dark) {
-                // Для автотеста на эмуляторе: --ez demo true, --ez pdf true, --es tab catalog
+                // Для автотеста на эмуляторе: --ez demo true, --ez pdf true, --es tab catalog, --ei current 2
                 App(vm, demo = intent.getBooleanExtra("demo", false), startTab = intent.getStringExtra("tab"),
-                    demoPdf = intent.getBooleanExtra("pdf", false))
+                    demoPdf = intent.getBooleanExtra("pdf", false), demoCurrent = intent.getIntExtra("current", 0))
             }
         }
     }
@@ -122,10 +122,10 @@ private val tabs = listOf(
 )
 
 @Composable
-fun App(vm: AppViewModel, demo: Boolean = false, startTab: String? = null, demoPdf: Boolean = false) {
+fun App(vm: AppViewModel, demo: Boolean = false, startTab: String? = null, demoPdf: Boolean = false, demoCurrent: Int = 0) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
-        if (demo) vm.demo()
+        if (demo) { vm.demo(); vm.demoSelect(demoCurrent) }
         // Демо-КП в файл для проверки макета PDF в CI (adb pull)
         if (demo && demoPdf) runCatching {
             // В общую папку «Загрузки» (MediaStore), чтобы CI забрал файл через adb

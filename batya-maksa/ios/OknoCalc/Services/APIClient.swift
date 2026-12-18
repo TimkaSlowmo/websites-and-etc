@@ -35,11 +35,13 @@ struct APIClient {
         return res.spec
     }
 
-    /// ИИ-фото: схема (PNG до 512 px) — образец для точной сетки и створок; style: facade | interior | studio.
-    func render(spec: WindowSpec, scheme: Data?, style: String) async throws -> UIImage {
-        struct Req: Encodable { let spec: WindowSpec; let scheme: String?; let style: String }
+    /// ИИ-фото: фото чертежа (JPEG до 1024 px) — главный образец: форма, створки, двери как нарисовано;
+    /// схема (PNG до 512 px) — точная геометрия; style: facade | interior | studio.
+    func render(spec: WindowSpec, scheme: Data?, drawing: UIImage?, style: String) async throws -> UIImage {
+        struct Req: Encodable { let spec: WindowSpec; let scheme: String?; let drawing: String?; let style: String }
         struct Res: Decodable { let image: String }
-        let res: Res = try await post("render", body: Req(spec: spec, scheme: scheme?.base64EncodedString(), style: style))
+        let d = try drawing.map { try Self.jpegBase64($0, maxSide: 1024, quality: 0.75) }
+        let res: Res = try await post("render", body: Req(spec: spec, scheme: scheme?.base64EncodedString(), drawing: d, style: style))
         guard let data = Data(base64Encoded: res.image), let img = UIImage(data: data) else { throw APIError.badResponse }
         return img
     }

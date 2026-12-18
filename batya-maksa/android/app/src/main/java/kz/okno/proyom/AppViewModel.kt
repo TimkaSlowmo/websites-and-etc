@@ -33,8 +33,9 @@ sealed interface Phase {
 /** Стиль ИИ-фото. */
 enum class RenderStyle(val key: String, val title: String) { FACADE("facade", "Фасад"), INTERIOR("interior", "Интерьер"), STUDIO("studio", "Студия") }
 
-/** Размер на схеме, который можно изменить нажатием (выделен голубым). */
-data class SchemeDimension(val kind: Kind, val section: Int = 0, val index: Int = 0, val value: Int, val title: String) {
+/** Размер на схеме, который можно изменить нажатием (выделен голубым). path — ячейка (часть) для CELL. */
+data class SchemeDimension(val kind: Kind, val section: Int = 0, val index: Int = 0, val value: Int, val title: String,
+                           val path: List<Int> = emptyList()) {
     enum class Kind { WIDTH, HEIGHT, SECTION, CELL }
 }
 
@@ -240,7 +241,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val col = catalog.color(p.selection.colorId)
                 val scheme = withContext(Dispatchers.Default) { cleanSchemePng(p.spec, col?.hex ?: "#45494E") }
                 val s = if (col != null) p.spec.copy(color = "${col.code} ${col.name}") else p.spec
-                val bmp = api().render(s, scheme, renderStyle.key)
+                // Фото чертежа — главный образец (форма, створки как нарисовано), схема — точная геометрия
+                val bmp = api().render(s, scheme, drawings[p.id], renderStyle.key)
                 // Окно могли убрать из КП, пока рисовалось фото
                 if (positions.any { it.id == p.id }) renders = renders + (p.id to bmp)
             } catch (e: CancellationException) {
@@ -266,14 +268,79 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             SchemeDimension.Kind.WIDTH -> setSize(width = value)
             SchemeDimension.Kind.HEIGHT -> setSize(height = value)
             SchemeDimension.Kind.SECTION -> setSectionSize(d.section, value)
-            SchemeDimension.Kind.CELL -> setCellSize(d.section, d.index, value)
+            SchemeDimension.Kind.CELL -> setCellSize(d.path, value)
         }
     }
 
     // ---------- Редактирование сетки ----------
 
     fun setSize(width: Int? = null, height: Int? = null) {
-        spec = spec.copy(widthMm = min(20000, max(100, width ?: spec.widthMm)), heightMm = min(20000, max(100, height ?: spec.heightMm))).fitted()
+        val w = min(20000, max(100, width ?: spec.widthMm))
+        val h = min(20000, max(100, height ?: spec.heightMm))
+        // Фигура растягивается вместе с габаритом
+        val sh = when {
+            spec.shape.kind == ShapeKind.ARCH -> spec.shape.copy(riseMm = minOf(spec.shape.riseMm, w / 2, h))
+            !spec.shape.isRect -> spec.shape.scaled(spec.widthMm, spec.heightMm, w, h)
+            else -> spec.shape
+        }
+        spec = spec.copy(widthMm = w, heightMm = h, shape = sh).fitted()
+    }
+
+    // ---------- Форма изделия ----------
+
+    fun setShape(kind: ShapeKind) {
+        if (kind == spec.shape.kind) return
+        val sh = Shape.preset(kind, spec.widthMm, spec.heightMm)
+        var s = spec.copy(shape = sh)
+        // Для арки — ряд под дугу, если сетка ещё простая
+        if (kind == ShapeKind.ARCH && s.layout.sections.size == 1 && s.layout.sections[0].cells.size == 1) {
+            val bottom = s.layout.sections[0].cells[0].copy(sizeMm = s.widthMm)
+            s = s.copy(layout = Layout(Split.ROWS, listOf(Section(sh.riseMm, listOf(Cell(s.widthMm))), Section(s.heightMm - sh.riseMm, listOf(bottom)))))
+        }
+        spec = s.fitted()
+    }
+
+    fun setArchRise(v: Int) {
+        val rise = minOf(max(1, v), spec.widthMm / 2, spec.heightMm)
+        var s = spec
+        // Ряд под дугой следует за высотой арки
+        val secs = s.layout.sections
+        if (s.layout.split == Split.ROWS && secs.size >= 2 && secs[0].sizeMm == s.shape.riseMm) {
+            val diff = rise - secs[0].sizeMm
+            if (secs[1].sizeMm - diff >= 100) {
+                val list = secs.toMutableList()
+                list[0] = list[0].copy(sizeMm = rise)
+                list[1] = list[1].copy(sizeMm = list[1].sizeMm - diff)
+                s = s.copy(layout = s.layout.copy(sections = list))
+            }
+        }
+        spec = s.copy(shape = s.shape.copy(riseMm = rise)).fitted()
+    }
+    fun setTriangleApex(v: Int) { spec = spec.copy(shape = Shape.triangle(spec.widthMm, spec.heightMm, v)) }
+    fun setTrapezoid(top: Int? = null, bottom: Int? = null) {
+        val (t, b) = spec.shape.trapezoidWidths(spec.heightMm)
+        spec = spec.copy(shape = Shape.trapezoid(spec.widthMm, spec.heightMm, top ?: t, bottom ?: b))
+    }
+    fun setSlope(left: Int? = null, right: Int? = null) {
+        val (l, r) = spec.shape.slopeHeights(spec.widthMm, spec.heightMm)
+        spec = spec.copy(shape = Shape.slope(spec.widthMm, spec.heightMm, left ?: l, right ?: r))
+    }
+    fun setPoint(i: Int, x: Int? = null, y: Int? = null) {
+        val pts = spec.shape.points.toMutableList()
+        if (i !in pts.indices) return
+        pts[i] = listOf((x ?: pts[i][0]).coerceIn(0, spec.widthMm), (y ?: pts[i][1]).coerceIn(0, spec.heightMm))
+        spec = spec.copy(shape = spec.shape.copy(points = pts))
+    }
+    fun addPoint() {
+        val pts = spec.shape.points
+        val a = pts.lastOrNull() ?: return
+        val b = pts.first()
+        spec = spec.copy(shape = spec.shape.copy(points = pts + listOf(listOf((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))))
+    }
+    fun removePoint(i: Int) {
+        val pts = spec.shape.points
+        if (pts.size <= 3 || i !in pts.indices) return
+        spec = spec.copy(shape = spec.shape.copy(points = pts.filterIndexed { j, _ -> j != i }))
     }
 
     fun setSplit(split: Split) {
@@ -281,7 +348,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val main = if (split == Split.COLUMNS) spec.widthMm else spec.heightMm
         val cross = if (split == Split.COLUMNS) spec.heightMm else spec.widthMm
         val n = max(1, spec.layout.sections.size)
-        val opened = spec.layout.sections.flatMap { it.cells }.firstOrNull { it.opening != Opening.FIXED }
+        val opened = spec.cellRects.map { it.cell }.firstOrNull { it.opening != Opening.FIXED }
         spec = spec.copy(layout = Layout(split, (0 until n).map { i ->
             val c = if (i == 0 && opened != null) Cell(cross, opened.opening, opened.hinge) else Cell(cross)
             Section(main / n, listOf(c.normalized()))
@@ -308,30 +375,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun splitCell(section: Int, index: Int) = sections { list ->
-        val s = list.getOrNull(section) ?: return@sections
-        val c = s.cells.getOrNull(index) ?: return@sections
-        val a = c.sizeMm / 2
-        val cells = s.cells.toMutableList()
-        cells[index] = c.copy(sizeMm = c.sizeMm - a)
-        cells.add(index + 1, Cell(a))
-        list[section] = s.copy(cells = cells)
+    /** Делит ячейку пополам вдоль её уровня (новая соседняя ячейка). */
+    fun splitCell(path: List<Int>) {
+        spec = spec.withSiblings(path) { cells, i ->
+            val a = cells[i].sizeMm / 2
+            cells[i] = cells[i].copy(sizeMm = cells[i].sizeMm - a)
+            cells.add(i + 1, Cell(a))
+        }.fitted()
     }
 
-    fun removeCell(section: Int, index: Int) = sections { list ->
-        val s = list.getOrNull(section) ?: return@sections
-        if (s.cells.size < 2 || index !in s.cells.indices) return@sections
-        val cells = s.cells.toMutableList()
-        val freed = cells.removeAt(index).sizeMm
-        val j = max(0, index - 1)
-        cells[j] = cells[j].copy(sizeMm = cells[j].sizeMm + freed)
-        list[section] = s.copy(cells = cells)
+    /** Делит ячейку поперёк: две части по другой оси (например, створка над глухой частью внутри колонки). */
+    fun splitAcross(path: List<Int>) {
+        val across = if (path.size == 2) spec.layout.sections.getOrNull(path[0])?.sizeMm ?: 0 else spec.cellAt(path.dropLast(1))?.sizeMm ?: 0
+        if (across <= 0) return
+        spec = spec.withSiblings(path) { cells, i ->
+            val first = cells[i].copy(parts = emptyList(), sizeMm = across - across / 2)
+            cells[i] = cells[i].copy(parts = listOf(first, Cell(across / 2)), opening = Opening.FIXED, leaves = 1)
+        }.fitted()
     }
 
-    fun updateCell(section: Int, index: Int, f: (Cell) -> Cell) = sections { list ->
-        val s = list.getOrNull(section) ?: return@sections
-        if (index !in s.cells.indices) return@sections
-        list[section] = s.copy(cells = s.cells.mapIndexed { j, c -> if (j == index) f(c).normalized() else c })
+    /** Убирает ячейку (объединяет с соседней). Если у родителя осталась одна часть — деление снимается. */
+    fun removeCell(path: List<Int>) {
+        if (spec.siblings(path).size < 2) return
+        var s = spec.withSiblings(path) { cells, i ->
+            val freed = cells.removeAt(i).sizeMm
+            val j = max(0, i - 1)
+            cells[j] = cells[j].copy(sizeMm = cells[j].sizeMm + freed)
+        }
+        if (path.size > 2) {
+            val parent = path.dropLast(1)
+            if (s.cellAt(parent)?.parts?.size == 1) s = s.withSiblings(parent) { cells, i -> cells[i] = cells[i].parts[0].copy(sizeMm = cells[i].sizeMm) }
+        }
+        spec = s.fitted()
+    }
+
+    /** Снять деление поперёк: ячейка берёт открывание первой части. */
+    fun unsplit(path: List<Int>) {
+        spec = spec.withSiblings(path) { cells, i ->
+            val c = cells[i]
+            val first = c.parts.firstOrNull() ?: return@withSiblings
+            cells[i] = first.copy(sizeMm = c.sizeMm, parts = emptyList()).normalized()
+        }.fitted()
+    }
+
+    fun updateCell(path: List<Int>, f: (Cell) -> Cell) {
+        spec = spec.withSiblings(path) { cells, i -> cells[i] = f(cells[i]).normalized() }
     }
 
     /** Меняет размер секции, забирая разницу у соседней. */
@@ -344,16 +432,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         list[j] = list[j].copy(sizeMm = total - v)
     }
 
-    fun setCellSize(section: Int, index: Int, value: Int) = sections { list ->
-        val s = list.getOrNull(section) ?: return@sections
-        if (s.cells.size < 2 || index !in s.cells.indices) return@sections
-        val j = if (index == s.cells.lastIndex) index - 1 else index + 1
-        val total = s.cells[index].sizeMm + s.cells[j].sizeMm
-        val v = min(max(100, value), total - 100)
-        val cells = s.cells.toMutableList()
-        cells[index] = cells[index].copy(sizeMm = v)
-        cells[j] = cells[j].copy(sizeMm = total - v)
-        list[section] = s.copy(cells = cells)
+    /** Меняет размер ячейки (части), забирая разницу у соседней на том же уровне. */
+    fun setCellSize(path: List<Int>, value: Int) {
+        if (spec.siblings(path).size < 2) return
+        spec = spec.withSiblings(path) { cells, index ->
+            val j = if (index == cells.lastIndex) index - 1 else index + 1
+            val total = cells[index].sizeMm + cells[j].sizeMm
+            val v = min(max(100, value), total - 100)
+            cells[index] = cells[index].copy(sizeMm = v)
+            cells[j] = cells[j].copy(sizeMm = total - v)
+        }.fitted()
     }
 
     // ---------- История ----------
@@ -475,6 +563,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Демо для проверки: тот же пример, что в iOS (-demo) — КП из двух окон. */
+    /** Для автотеста: открыть изделие КП по номеру. */
+    fun demoSelect(i: Int) { if (i in positions.indices) current = i }
+
     fun demo() {
         persist = false
         val s = WindowSpec(
@@ -495,8 +586,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 Section(750, listOf(Cell(1650), Cell(650))),
             )),
         )
+        // Фигурные изделия и двухстворчатая дверь (эскизы бати Макса)
+        val arch = WindowSpec(
+            widthMm = 1400, heightMm = 2600, shape = Shape(ShapeKind.ARCH, riseMm = 500),
+            layout = Layout(Split.ROWS, listOf(
+                Section(500, listOf(Cell(1400))),
+                Section(2100, listOf(Cell(700), Cell(700, parts = listOf(Cell(1500, Opening.TILT_TURN, Hinge.RIGHT), Cell(600))))),
+            )), system = "BKT 77",
+        )
+        val door = WindowSpec(
+            widthMm = 1600, heightMm = 2200, product = Product.DOOR, inward = false,
+            layout = Layout(Split.COLUMNS, listOf(Section(1600, listOf(Cell(2200, Opening.TURN, Hinge.LEFT, inward = false, door = true, leaves = 2))))),
+            system = "BKT 77",
+        )
+        val tri = WindowSpec(
+            widthMm = 2100, heightMm = 2300, shape = Shape(ShapeKind.TRIANGLE, points = listOf(listOf(1050, 0), listOf(2100, 2300), listOf(0, 2300))),
+            layout = Layout(Split.ROWS, listOf(
+                Section(700, listOf(Cell(2100))),
+                Section(1600, listOf(Cell(810), Cell(480, Opening.TILT_TURN, Hinge.LEFT), Cell(810))),
+            )), system = "BKT 77",
+        )
         val sel = Pricing.autoSelection(s, catalog)
-        positions = listOf(Position(mark = "ОК-1", spec = s, selection = sel), Position(mark = "ОК-2", spec = s2, selection = sel))
+        positions = listOf(Position(mark = "ОК-1", spec = s, selection = sel), Position(mark = "ОК-2", spec = s2, selection = sel),
+            Position(mark = "ОК-3", spec = arch, selection = sel), Position(mark = "ОК-4", spec = door, selection = sel),
+            Position(mark = "ОК-5", spec = tri, selection = sel))
         options = OfferOptions(objectName = "Демо-объект")
         current = 0
         phase = Phase.Ready

@@ -10,18 +10,20 @@ final class CatalogStore: ObservableObject {
     }
 
     init() {
-        if let data = try? Data(contentsOf: Self.userFile), let c = try? Catalog.decode(data) {
+        let bundled = Self.loadBundled()
+        if let data = try? Data(contentsOf: Self.userFile), let c = try? Catalog.decode(data), (c.revision ?? 1) >= (bundled.revision ?? 1) {
             catalog = c
         } else if let data = try? Data(contentsOf: Self.userFile) {
-            // Правки из каталога старой версии: переносим ставки на новый встроенный каталог
-            catalog = Self.migrate(old: data, into: Self.loadBundled())
+            // Каталог старой версии или старой ревизии правил: правила и артикулы — новые, правки цен пользователя сохраняются
+            catalog = Self.migrate(old: data, into: bundled)
             if let out = try? JSONEncoder.snake.encode(catalog) { try? out.write(to: Self.userFile, options: .atomic) }
         } else {
-            catalog = Self.loadBundled()
+            catalog = bundled
         }
     }
 
-    /// Переносит изменённые пользователем ставки и цены (наценка, работа, стеклопакеты, фурнитура, надбавки за цвет).
+    /// Переносит изменённые пользователем ставки и цены (наценка, работа, стеклопакеты, фурнитура, надбавки за цвет,
+    /// сложность и гиб, стандартные размеры).
     static func migrate(old data: Data, into fresh: Catalog) -> Catalog {
         guard let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return fresh }
         var c = fresh
@@ -33,6 +35,8 @@ final class CatalogStore: ObservableObject {
         if let v = num("install_per_m2") { c.installPerM2 = v }
         if let v = num("install_min") { c.installMin = v }
         if let v = num("two_color_percent") { c.twoColorPercent = v }
+        if let v = num("complexity_percent") { c.complexityPercent = v }
+        if let v = num("bending_per_m") { c.bendingPerM = v }
         for g in (o["glass"] as? [[String: Any]]) ?? [] {
             if let f = (g["fill_mm"] as? NSNumber)?.intValue, let p = (g["price_per_m2"] as? NSNumber)?.doubleValue,
                let i = c.glass.firstIndex(where: { $0.fillMm == f }) { c.glass[i].pricePerM2 = p }
@@ -40,6 +44,26 @@ final class CatalogStore: ObservableObject {
         for h in (o["hardware"] as? [[String: Any]]) ?? [] {
             if let k = h["opening"] as? String, let p = (h["price"] as? NSNumber)?.doubleValue,
                let i = c.hardware.firstIndex(where: { $0.opening == k }) { c.hardware[i].price = p }
+        }
+        for s in (o["systems"] as? [[String: Any]]) ?? [] {
+            guard let id = s["id"] as? String, let i = c.systems.firstIndex(where: { $0.id == id }),
+                  let l = s["limits"] as? [String: Any], c.systems[i].limits != nil else { continue }
+            func lim(_ k: String) -> Double? { (l[k] as? NSNumber)?.doubleValue }
+            if let v = lim("sash_max_w") { c.systems[i].limits?.sashMaxW = v }
+            if let v = lim("sash_max_h") { c.systems[i].limits?.sashMaxH = v }
+            if let v = lim("sash_max_kg") { c.systems[i].limits?.sashMaxKg = v }
+            if let v = lim("impost_max_mm") { c.systems[i].limits?.impostMaxMm = v }
+            if let v = lim("door_max_w") { c.systems[i].limits?.doorMaxW = v }
+            if let v = lim("door_max_h") { c.systems[i].limits?.doorMaxH = v }
+        }
+        for key in ["saw_kerf_mm", "bar_trim_mm", "gasket_step_m", "bar_default_mm"] {
+            guard let v = num(key) else { continue }
+            switch key {
+            case "saw_kerf_mm": c.sawKerfMm = v
+            case "bar_trim_mm": c.barTrimMm = v
+            case "gasket_step_m": c.gasketStepM = v
+            default: c.barDefaultMm = v
+            }
         }
         for g in (o["color_groups"] as? [[String: Any]]) ?? [] {
             if let k = g["id"] as? String, let p = (g["surcharge_percent"] as? NSNumber)?.doubleValue,

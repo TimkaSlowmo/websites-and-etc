@@ -18,7 +18,7 @@ class PricingTest {
         assertTrue(catalog.articles.size > 500)
         assertEquals(16.0, catalog.vatPercent, 0.0)
         for (s in catalog.systems) for (r in s.rules) {
-            (listOfNotNull(r.code, r.doorCode) + (r.byFill ?: emptyList()).map { it.code }).forEach {
+            (listOfNotNull(r.code, r.doorCode, r.doorCodeIn) + (r.byFill ?: emptyList()).map { it.code } + (r.byHeight ?: emptyList()).map { it.code }).forEach {
                 assertNotNull("${s.id}: $it", catalog.article(it))
             }
         }
@@ -27,7 +27,7 @@ class PricingTest {
     @Test fun matchesReferenceCalculation() {
         val text = javaClass.classLoader!!.getResource("test-cases.json").readText()
         val cases = JSONArray(text)
-        assertEquals(8, cases.length())
+        assertEquals(19, cases.length())
         for (i in 0 until cases.length()) {
             val t = cases.getJSONObject(i)
             val offer = t.getJSONObject("offer")
@@ -93,5 +93,35 @@ class PricingTest {
         assertNotNull(bigger.layoutMismatch)
         assertNull(bigger.fitted().layoutMismatch)
         assertEquals(Hinge.BOTTOM, Cell(100, Opening.TILT, Hinge.LEFT).normalized().hinge)
+        // Пара створок только у поворотных; деление ячейки поперёк
+        assertEquals(1, Cell(100, Opening.TILT, leaves = 2).normalized().leaves)
+        assertEquals(2, Cell(100, Opening.TURN, Hinge.LEFT, leaves = 2).normalized().leaves)
+        val split = WindowSpec(widthMm = 1400, heightMm = 2600, shape = Shape(ShapeKind.ARCH, riseMm = 500), layout = Layout(Split.ROWS, listOf(
+            Section(500, listOf(Cell(1400))),
+            Section(2100, listOf(Cell(700), Cell(700, parts = listOf(Cell(1500, Opening.TILT_TURN, Hinge.RIGHT), Cell(600))))))))
+        assertNull(split.layoutMismatch)
+        assertEquals(listOf("1.1", "2.1", "2.2.1", "2.2.2"), split.cellRects.map { it.label })
+        assertEquals(listOf(700.0, 500.0, 700.0, 1500.0), split.cellRects[2].let { listOf(it.x, it.y, it.w, it.h) })
+        assertEquals(split, WindowSpec.fromJson(split.toJson()))
+        assertTrue(split.areaM2 < 1.4 * 2.6)
+    }
+
+    /** Двухстворчатая дверь: профили T наружу, Z внутрь; витраж: стойки и ригели по высоте. */
+    @Test fun doorProfilesAndFacadeHeights() {
+        val bkt = catalog.system("bkt77")!!
+        val door = WindowSpec(widthMm = 1600, heightMm = 2200, product = Product.DOOR, layout = Layout(Split.COLUMNS, listOf(
+            Section(1600, listOf(Cell(2200, Opening.TURN, Hinge.LEFT, inward = false, door = true, leaves = 2))))))
+        val sel = Selection("bkt77", 32, "ral7024")
+        val codes = bkt.rules.mapNotNull { r -> Pricing.ruleCode(r, door, sel)?.takeIf { Pricing.geometry(door, bkt)[r.base] > 0 } }
+        assertTrue(codes.containsAll(listOf("WDT.77.F0004", "WDT.77.V0007", "WDT.77.A0003", "WDT.77.P0003", "WDT.67.G0003")))
+        val inDoor = door.copy(layout = Layout(Split.COLUMNS, listOf(Section(1600, listOf(Cell(2200, Opening.TURN, Hinge.LEFT, inward = true, door = true, leaves = 2))))))
+        val codesIn = bkt.rules.mapNotNull { r -> Pricing.ruleCode(r, inDoor, sel)?.takeIf { Pricing.geometry(inDoor, bkt)[r.base] > 0 } }
+        assertTrue(codesIn.containsAll(listOf("WDT.77.F0005", "WDT.77.V0008", "WDT.77.A0004", "WDT.77.P0002", "WDT.67.G0003")))
+        val bkf = catalog.system("bkf50")!!
+        val stoyka = bkf.rules.first { it.base == "vert_len_m" && it.profile }
+        fun code(h: Int) = Pricing.ruleCode(stoyka, WindowSpec(widthMm = 2000, heightMm = h, product = Product.FACADE), Selection("bkf50"))
+        assertEquals("FST.50.S0005", code(3000))
+        assertEquals("FST.50.S0006", code(3500))
+        assertEquals("FST.50.S0007", code(4500))
     }
 }

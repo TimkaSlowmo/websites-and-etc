@@ -25,16 +25,25 @@ class CatalogStore(private val ctx: Context) {
     fun load(): Catalog {
         if (!userFile.exists()) return bundled()
         val text = runCatching { userFile.readText() }.getOrNull() ?: return bundled()
-        runCatching { return Catalog.parse(text) }
-        // Правки из каталога старой версии — переносим ставки на новый встроенный каталог
-        return runCatching { migrate(JSONObject(text)).also { save(it) } }.getOrElse { bundled() }
+        val fresh = bundled()
+        runCatching { Catalog.parse(text) }.getOrNull()?.let { if (it.revision >= fresh.revision) return it }
+        // Каталог старой версии или старой ревизии правил: правила и артикулы — новые, правки цен пользователя сохраняются
+        return runCatching { migrate(JSONObject(text)).also { save(it) } }.getOrElse { fresh }
     }
 
     fun bundled(): Catalog = Catalog.parse(ctx.assets.open("catalog.json").bufferedReader().use { it.readText() })
 
     private fun migrate(old: JSONObject): Catalog = bundled().edited { o ->
-        for (k in listOf("markup_percent", "vat_percent", "waste_percent", "labor_per_m2", "install_per_m2", "install_min", "two_color_percent")) {
+        for (k in listOf("markup_percent", "vat_percent", "waste_percent", "labor_per_m2", "install_per_m2", "install_min", "two_color_percent",
+            "complexity_percent", "bending_per_m", "saw_kerf_mm", "bar_trim_mm", "gasket_step_m", "bar_default_mm")) {
             if (old.has(k)) o.put(k, old.optDouble(k))
+        }
+        // Стандартные размеры систем
+        val oldSystems = old.optJSONArray("systems").objects()
+        o.optJSONArray("systems").objects().forEach { dst ->
+            val src = oldSystems.firstOrNull { it.optString("id") == dst.optString("id") }?.optJSONObject("limits") ?: return@forEach
+            val lim = dst.optJSONObject("limits") ?: return@forEach
+            for (k in listOf("sash_max_w", "sash_max_h", "sash_max_kg", "impost_max_mm", "door_max_w", "door_max_h")) if (src.has(k)) lim.put(k, src.optDouble(k))
         }
         fun copy(arr: String, key: String, field: String) {
             val src = old.optJSONArray(arr).objects()

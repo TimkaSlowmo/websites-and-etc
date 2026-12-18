@@ -1,5 +1,6 @@
 {
  "version": 3,
+ "revision": 2,
  "name": "BENKAM",
  "currency": "KZT",
  "vat_percent": 16,
@@ -9,6 +10,8 @@
  "install_per_m2": 9000,
  "install_min": 25000,
  "two_color_percent": 15,
+ "complexity_percent": 15,
+ "bending_per_m": 5000,
  "bar_default_mm": 6500,
  "bar_lengths": [
   {
@@ -116,8 +119,13 @@
   },
   {
    "opening": "door",
-   "name": "Дверная фурнитура (петли, замок, ручки)",
+   "name": "Дверная фурнитура, одностворчатая (петли, замок, ручки)",
    "price": 65000
+  },
+  {
+   "opening": "door_double",
+   "name": "Дверная фурнитура, двухстворчатая (петли, замок, ручки, шпингалеты)",
+   "price": 100000
   }
  ],
  "colors": [
@@ -806,7 +814,8 @@
      "base": "frame_perimeter_m",
      "qty": 1,
      "profile": true,
-     "door_code": "WDT.77.F0004"
+     "door_code": "WDT.77.F0004",
+     "door_code_in": "WDT.77.F0005"
     },
     {
      "role": "Импост",
@@ -823,16 +832,51 @@
      "profile": true
     },
     {
-     "role": "Створка дверная",
-     "code": "WDT.77.V0007",
-     "base": "door_perimeter_m",
+     "role": "Штульп оконный",
+     "code": "WDT.77.A0001",
+     "base": "sash_shtulp_m",
      "qty": 1,
      "profile": true
     },
     {
-     "role": "Порог",
+     "role": "Створка дверная T (наружу)",
+     "code": "WDT.77.V0007",
+     "base": "door_out_perimeter_m",
+     "qty": 1,
+     "profile": true
+    },
+    {
+     "role": "Створка дверная Z (внутрь)",
+     "code": "WDT.77.V0008",
+     "base": "door_in_perimeter_m",
+     "qty": 1,
+     "profile": true
+    },
+    {
+     "role": "Штульп дверной T (наружу)",
+     "code": "WDT.77.A0003",
+     "base": "door_out_shtulp_m",
+     "qty": 1,
+     "profile": true
+    },
+    {
+     "role": "Штульп дверной Z (внутрь)",
+     "code": "WDT.77.A0004",
+     "base": "door_in_shtulp_m",
+     "qty": 1,
+     "profile": true
+    },
+    {
+     "role": "Порог (наружу)",
+     "code": "WDT.77.P0003",
+     "base": "door_out_width_m",
+     "qty": 1,
+     "profile": true
+    },
+    {
+     "role": "Порог (внутрь)",
      "code": "WDT.77.P0002",
-     "base": "door_width_m",
+     "base": "door_in_width_m",
      "qty": 1,
      "profile": true
     },
@@ -841,6 +885,7 @@
      "base": "bead_length_m",
      "qty": 1,
      "profile": true,
+     "door_code": "WDT.67.G0003",
      "by_fill": [
       {
        "min": 20,
@@ -1158,18 +1203,44 @@
    },
    "rules": [
     {
-     "role": "Стойка 86 мм",
-     "code": "FST.50.S0005",
+     "role": "Стойка",
      "base": "vert_len_m",
      "qty": 1,
-     "profile": true
+     "profile": true,
+     "by_height": [
+      {
+       "max": 3000,
+       "code": "FST.50.S0005"
+      },
+      {
+       "max": 3800,
+       "code": "FST.50.S0006"
+      },
+      {
+       "max": 4500,
+       "code": "FST.50.S0007"
+      }
+     ]
     },
     {
-     "role": "Ригель 70 мм",
-     "code": "FST.50.R0004",
+     "role": "Ригель",
      "base": "horiz_len_m",
      "qty": 1,
-     "profile": true
+     "profile": true,
+     "by_height": [
+      {
+       "max": 3000,
+       "code": "FST.50.R0005"
+      },
+      {
+       "max": 3800,
+       "code": "FST.50.R0006"
+      },
+      {
+       "max": 4500,
+       "code": "FST.50.R0007"
+      }
+     ]
     },
     {
      "role": "Прижимная планка",

@@ -24,7 +24,7 @@ final class PricingEngineTests: XCTestCase {
         // Все артикулы из правил есть в прайсе.
         for s in c.systems {
             for r in s.rules {
-                for code in [r.code, r.doorCode].compactMap({ $0 }) + (r.byFill ?? []).map(\.code) {
+                for code in [r.code, r.doorCode, r.doorCodeIn].compactMap({ $0 }) + (r.byFill ?? []).map(\.code) + (r.byHeight ?? []).map(\.code) {
                     XCTAssertNotNil(c.article(code), "\(s.id): \(code)")
                 }
             }
@@ -37,7 +37,7 @@ final class PricingEngineTests: XCTestCase {
         let data = try Data(contentsOf: url)
         let cases = try JSONDecoder.snake.decode([Case].self, from: data)
         let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        XCTAssertEqual(cases.count, 8)
+        XCTAssertEqual(cases.count, 19)
         for (t, r) in zip(cases, raw) {
             let e = try XCTUnwrap(r["expected"] as? [String: Any])
             let positions = t.offer.items.map { Position(spec: $0.spec, selection: $0.selection) }
@@ -121,6 +121,48 @@ final class PricingEngineTests: XCTestCase {
         var c = Cell(sizeMm: 100, opening: .tilt, hinge: .left)
         c.normalize()
         XCTAssertEqual(c.hinge, .bottom)
+        // Пара створок только у поворотных; деление ячейки поперёк
+        var p = Cell(sizeMm: 100, opening: .tilt, leaves: 2)
+        p.normalize()
+        XCTAssertEqual(p.leaves, 1)
+        var a = WindowSpec()
+        a.widthMm = 1400; a.heightMm = 2600
+        a.shape = ProductShape(kind: .arch, riseMm: 500)
+        a.layout = Layout(split: .rows, sections: [GridSection(sizeMm: 500, cells: [Cell(sizeMm: 1400)]),
+            GridSection(sizeMm: 2100, cells: [Cell(sizeMm: 700), Cell(sizeMm: 700, parts: [Cell(sizeMm: 1500, opening: .tilt_turn, hinge: .right), Cell(sizeMm: 600)])])])
+        XCTAssertNil(a.layoutMismatch)
+        XCTAssertEqual(a.cellRects.map(\.label), ["1.1", "2.1", "2.2.1", "2.2.2"])
+        XCTAssertEqual([a.cellRects[2].x, a.cellRects[2].y, a.cellRects[2].w, a.cellRects[2].h], [700, 500, 700, 1500])
+        let back = try? JSONDecoder.snake.decode(WindowSpec.self, from: JSONEncoder.snake.encode(a))
+        XCTAssertEqual(back?.layout.sections[1].cells[1].parts.count, 2)
+        XCTAssertEqual(back?.shape.kind, .arch)
+        XCTAssertLessThan(a.areaM2, 1.4 * 2.6)
+    }
+
+    /// Двухстворчатая дверь: профили T наружу, Z внутрь; витраж: стойки и ригели по высоте.
+    func testDoorProfilesAndFacadeHeights() throws {
+        let c = try catalog()
+        let bkt = try XCTUnwrap(c.system("bkt77"))
+        var door = WindowSpec()
+        door.widthMm = 1600; door.heightMm = 2200; door.product = .door
+        door.layout = Layout(split: .columns, sections: [GridSection(sizeMm: 1600, cells: [Cell(sizeMm: 2200, opening: .turn, hinge: .left, inward: false, door: true, leaves: 2)])])
+        let sel = Selection(systemId: "bkt77", fillMm: 32, colorId: "ral7024")
+        func codes(_ s: WindowSpec) -> [String] {
+            let g = PricingEngine.geometry(s, bkt)
+            return bkt.rules.compactMap { r in g[r.base] > 0 ? PricingEngine.ruleCode(r, s, sel) : nil }
+        }
+        XCTAssertTrue(Set(codes(door)).isSuperset(of: ["WDT.77.F0004", "WDT.77.V0007", "WDT.77.A0003", "WDT.77.P0003", "WDT.67.G0003"]))
+        door.layout.sections[0].cells[0].inward = true
+        XCTAssertTrue(Set(codes(door)).isSuperset(of: ["WDT.77.F0005", "WDT.77.V0008", "WDT.77.A0004", "WDT.77.P0002", "WDT.67.G0003"]))
+        let bkf = try XCTUnwrap(c.system("bkf50"))
+        let stoyka = try XCTUnwrap(bkf.rules.first { $0.base == "vert_len_m" && $0.profile })
+        func code(_ h: Int) -> String? {
+            var s = WindowSpec(); s.widthMm = 2000; s.heightMm = h; s.product = .facade
+            return PricingEngine.ruleCode(stoyka, s, Selection(systemId: "bkf50"))
+        }
+        XCTAssertEqual(code(3000), "FST.50.S0005")
+        XCTAssertEqual(code(3500), "FST.50.S0006")
+        XCTAssertEqual(code(4500), "FST.50.S0007")
     }
 }
 

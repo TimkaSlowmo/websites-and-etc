@@ -101,7 +101,7 @@ fun ResultView(vm: AppViewModel) {
     val system = c.system(sel.systemId)
     val outside = c.color(sel.colorId)
     var tab by remember { mutableIntStateOf(0) }
-    var editing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var editing by remember { mutableStateOf<List<Int>?>(null) }
     var picking by remember { mutableStateOf<String?>(null) }   // "out" | "in"
     var expanded by remember { mutableStateOf(setOf<LineGroup>()) }
     var notesOpen by remember { mutableStateOf(false) }
@@ -123,10 +123,10 @@ fun ResultView(vm: AppViewModel) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         when (t) {
                             0 -> {
-                                SchemeView(spec, outside?.hex ?: "#45494E", editing?.let { "${it.first}-${it.second}" },
+                                SchemeView(spec, outside?.hex ?: "#45494E", editing?.joinToString("-"),
                                     onDimension = { d -> haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); dim = d }) { r ->
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    editing = r.section to r.index
+                                    editing = r.path
                                 }
                                 Text("Голубые размеры можно менять нажатием. Нажмите на ячейку, чтобы выбрать открывание.",
                                     fontSize = 12.sp, color = p.secondary, textAlign = TextAlign.Center)
@@ -162,6 +162,7 @@ fun ResultView(vm: AppViewModel) {
             NumberRow("Ширина, мм", spec.widthMm, min = 100) { v -> vm.setSize(width = v) }
             Sep()
             NumberRow("Высота, мм", spec.heightMm, min = 100) { v -> vm.setSize(height = v) }
+            ShapeRows(vm)
             if (spec.layout.sections.size > 1) spec.layout.sections.forEachIndexed { si, s ->
                 Sep()
                 NumberRow("${spec.layout.split.sectionName} ${si + 1}, мм", s.sizeMm, min = 100) { v -> vm.setSectionSize(si, v) }
@@ -257,10 +258,23 @@ fun ResultView(vm: AppViewModel) {
                 Sep()
                 ToggleRow("Монтаж", sel.installation) { on -> vm.updateSelection { it.copy(installation = on) } }
             }
+            val kind = Outline.kind(spec)
+            if (kind != ShapeKind.RECT) {
+                Sep()
+                ToggleRow("За сложность", !sel.complexityOff, sub = "+${c.complexityPercent.toInt()}% к стоимости · ${spec.shape.kind.title.lowercase()}") { on ->
+                    vm.updateSelection { it.copy(complexityOff = !on) }
+                }
+            }
+            if (kind == ShapeKind.ARCH) {
+                Sep()
+                ToggleRow("Услуга гиба", !sel.bendingOff, sub = "%.2f м дуги × %s".format(Outline.arcLength(spec) / 1000, Money.format(c.bendingPerM, c.currency))) { on ->
+                    vm.updateSelection { it.copy(bendingOff = !on) }
+                }
+            }
         }
 
         // Сетка и створки
-        Group("Сетка и створки", footer = "Колонки — деление сверху донизу, ряды — слева направо. Ячейка делит только свою секцию.") {
+        Group("Сетка и створки", footer = "Колонки — деление сверху донизу, ряды — слева направо. Ячейка делит только свою секцию, часть — только свою ячейку.") {
             val cols = spec.layout.split == Split.COLUMNS
             PickerRow("Деление", spec.layout.split.title, Split.entries, { it.title }) { s -> vm.setSplit(s) }
             spec.layout.sections.forEachIndexed { si, s ->
@@ -270,22 +284,23 @@ fun ResultView(vm: AppViewModel) {
                         Text("${spec.layout.split.sectionName} ${si + 1}", color = p.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text("${s.sizeMm} мм", color = p.secondary, fontSize = 17.sp)
                     }
-                    s.cells.forEachIndexed { ci, cell ->
+                    flatCells(s.cells, listOf(si)).forEach { (path, cell) ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { editing = si to ci }.padding(horizontal = 16.dp, vertical = 8.dp),
+                            Modifier.fillMaxWidth().clickable { editing = path }.padding(start = 16.dp + 22.dp * (path.size - 2), end = 16.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(cellIcon(cell), null, tint = Accent, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Ячейка ${ci + 1} · ${cell.sizeMm} мм", color = p.text, fontSize = 17.sp)
+                                Text((if (path.size > 2) "Часть " + path.drop(1).joinToString(".") { (it + 1).toString() } else "Ячейка ${path[1] + 1}") + " · ${cell.sizeMm} мм",
+                                    color = p.text, fontSize = 17.sp)
                                 Text(cellSummary(cell), fontSize = 12.sp, color = p.secondary)
                             }
                             Text("›", color = p.tertiary, fontSize = 22.sp)
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.splitCell(si, s.cells.lastIndex) }.padding(vertical = 8.dp),
+                        Row(Modifier.clip(RoundedCornerShape(6.dp)).clickable { vm.splitCell(listOf(si, s.cells.lastIndex)) }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.VerticalSplit, null, tint = Accent, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -406,7 +421,7 @@ fun ResultView(vm: AppViewModel) {
         Spacer(Modifier.height(28.dp))
     }
 
-    editing?.let { (si, ci) -> CellEditorSheet(vm, si, ci) { editing = null } }
+    editing?.let { path -> CellEditorSheet(vm, path) { editing = null } }
     picking?.let { which ->
         ColorPickerScreen(
             title = if (which == "out") "Цвет снаружи" else "Цвет внутри",
@@ -506,16 +521,71 @@ private fun materialDetail(m: MaterialLine, cur: String): String = when (m.group
 }
 
 fun cellSummary(c: Cell): String {
+    if (c.isSplit) return "Разделена поперёк на ${c.parts.size}"
     val parts = mutableListOf(if (c.door) "Дверь, " + c.opening.title.lowercase() else c.opening.title)
-    if (c.hinge != Hinge.NONE) parts += c.hinge.title.lowercase()
+    if (c.isPair) parts += "две створки ${c.joint.title.lowercase()}, активная ${c.active.title.lowercase()}"
+    else if (c.hinge != Hinge.NONE) parts += c.hinge.title.lowercase()
     if (c.opening != Opening.FIXED) parts += if (c.inward) "внутрь" else "наружу"
     return parts.joinToString(", ")
 }
 
+/** Ячейки секции с частями — плоским списком в порядке обхода. */
+private fun flatCells(cells: List<Cell>, path: List<Int>): List<Pair<List<Int>, Cell>> =
+    cells.flatMapIndexed { i, c -> listOf((path + i) to c) + (if (c.isSplit) flatCells(c.parts, path + i) else emptyList()) }
+
 private fun cellIcon(c: Cell): ImageVector = when {
+    c.isSplit -> Icons.Outlined.VerticalSplit
     c.door -> Icons.Outlined.DoorFront
     c.opening == Opening.FIXED -> Icons.Outlined.CropSquare
     else -> Icons.Outlined.Window
+}
+
+/** Форма изделия и её размеры (арка, треугольник, трапеция, скос, многоугольник) — как на iPhone. */
+@Composable
+private fun ShapeRows(vm: AppViewModel) {
+    val spec = vm.spec
+    val p = pal()
+    Sep()
+    PickerRow("Форма", spec.shape.kind.title, ShapeKind.entries, { it.title }) { k -> vm.setShape(k) }
+    val w = spec.widthMm
+    val h = spec.heightMm
+    when (spec.shape.kind) {
+        ShapeKind.RECT -> {}
+        ShapeKind.ARCH -> { Sep(); NumberRow("Высота арки, мм", spec.shape.riseMm, min = 1) { vm.setArchRise(it) } }
+        ShapeKind.TRIANGLE -> { Sep(); NumberRow("Вершина от левого края, мм", spec.shape.apexMm, min = 0) { vm.setTriangleApex(it) } }
+        ShapeKind.TRAPEZOID -> {
+            val (t, b) = spec.shape.trapezoidWidths(h)
+            Sep(); NumberRow("Ширина сверху, мм", t, min = 0) { vm.setTrapezoid(top = it) }
+            Sep(); NumberRow("Ширина снизу, мм", b, min = 0) { vm.setTrapezoid(bottom = it) }
+        }
+        ShapeKind.SLOPE -> {
+            val (l, r) = spec.shape.slopeHeights(w, h)
+            Sep(); NumberRow("Высота слева, мм", l, min = 0) { vm.setSlope(left = it) }
+            Sep(); NumberRow("Высота справа, мм", r, min = 0) { vm.setSlope(right = it) }
+        }
+        ShapeKind.POLYGON -> {
+            spec.shape.points.forEachIndexed { i, pt ->
+                Sep()
+                RowBase {
+                    Text("Точка ${i + 1}", color = p.secondary, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                    Text("X ", color = p.secondary, fontSize = 12.sp)
+                    NumberField(pt.getOrElse(0) { 0 }.toLong(), 0, 64.dp) { vm.setPoint(i, x = it.toInt()) }
+                    Spacer(Modifier.width(10.dp))
+                    Text("Y ", color = p.secondary, fontSize = 12.sp)
+                    NumberField(pt.getOrElse(1) { 0 }.toLong(), 0, 64.dp) { vm.setPoint(i, y = it.toInt()) }
+                    if (spec.shape.points.size > 3) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Outlined.Delete, "Убрать точку", tint = Danger,
+                            modifier = Modifier.clip(CircleShape).clickable { vm.removePoint(i) }.padding(4.dp).size(20.dp))
+                    }
+                }
+            }
+            Sep()
+            ButtonRow("Добавить точку", icon = { Icon(Icons.Outlined.AddCircleOutline, null, tint = Accent) }) { vm.addPoint() }
+            Sep()
+            NoteRow("Точки контура в мм от левого верхнего угла (X — вправо, Y — вниз).")
+        }
+    }
 }
 
 @Composable
@@ -562,59 +632,87 @@ private fun ColorRow(title: String, color: ColorItem?, empty: String, onClick: (
     Text("  ›", color = pal().tertiary, fontSize = 22.sp)
 }
 
-/** Редактор ячейки — лист как на iPhone: заголовок, «Готово», группы. */
+/** Редактор ячейки (части) — лист как на iPhone: открывание, петли, одна или две створки (штульп / импост, активная), дверь, размер, деление. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CellEditorSheet(vm: AppViewModel, section: Int, index: Int, onDone: () -> Unit) {
-    val s = vm.spec.layout.sections.getOrNull(section)
-    val cell = s?.cells?.getOrNull(index)
-    if (s == null || cell == null) { LaunchedEffect(Unit) { onDone() }; return }
+private fun CellEditorSheet(vm: AppViewModel, path: List<Int>, onDone: () -> Unit) {
+    val cell = vm.spec.cellAt(path)
+    if (cell == null) { LaunchedEffect(Unit) { onDone() }; return }
     val p = pal()
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val cols = vm.spec.layout.split == Split.COLUMNS
+    val vertical = vm.spec.axis(path.size) == Axis.Y
+    val many = vm.spec.siblings(path).size > 1
+    val title = if (path.size > 2) "Часть " + path.drop(1).joinToString(".") { (it + 1).toString() }
+        else "${vm.spec.layout.split.sectionName} ${path[0] + 1}, ячейка ${path[1] + 1}"
     ModalBottomSheet(onDismissRequest = onDone, sheetState = state, containerColor = p.bg, dragHandle = null,
         shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)) {
         Column(Modifier.fillMaxWidth().dismissKeyboard().imePadding()) {
             Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.width(36.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(p.tertiary))
             }
-            TopBar("${vm.spec.layout.split.sectionName} ${section + 1}, ячейка ${index + 1}", trailing = {
+            TopBar(title, trailing = {
                 Text("Готово", color = Accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onDone).padding(horizontal = 8.dp, vertical = 6.dp))
             })
             Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-                Group("Открывание") {
-                    Opening.entries.forEachIndexed { i, o ->
-                        if (i > 0) Sep()
-                        RowBase(onClick = { vm.updateCell(section, index) { it.copy(opening = o) } }) {
-                            Text(o.title, color = p.text, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                            if (cell.opening == o) Text("✓", color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (cell.isSplit) {
+                    Group {
+                        NoteRow("Ячейка разделена поперёк на ${cell.parts.size} части. Нажмите на часть на схеме или в списке «Сетка и створки», чтобы выбрать открывание.")
+                        Sep()
+                        ButtonRow("Убрать деление поперёк", icon = { Icon(Icons.Outlined.CropSquare, null, tint = Accent) }) { vm.unsplit(path) }
+                    }
+                } else {
+                    Group("Открывание") {
+                        Opening.entries.forEachIndexed { i, o ->
+                            if (i > 0) Sep()
+                            RowBase(onClick = { vm.updateCell(path) { it.copy(opening = o) } }) {
+                                Text(o.title, color = p.text, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                                if (cell.opening == o) Text("✓", color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    if (cell.opening.canPair) Group("Створки", footer = if (cell.isPair) {
+                        if (cell.joint == Joint.SHTULP) "Штульп — на пассивной створке, без импоста. Пассивная открывается после активной." else "Между створками неподвижный импост."
+                    } else "Двухстворчатая: две створки в одном проёме — со штульпом или с импостом.") {
+                        val mode = if (!cell.isPair) 0 else if (cell.joint == Joint.SHTULP) 1 else 2
+                        Segmented(listOf("Одна", "Две, штульп", "Две, импост"), mode, Modifier.padding(12.dp)) { i ->
+                            vm.updateCell(path) { it.copy(leaves = if (i == 0) 1 else 2, joint = if (i == 2) Joint.IMPOST else if (i == 1) Joint.SHTULP else it.joint) }
+                        }
+                        if (cell.isPair) {
+                            Sep()
+                            Segmented(LeafSide.entries.map { "Активная " + it.title.lowercase() }, cell.active.ordinal, Modifier.padding(12.dp)) { i ->
+                                vm.updateCell(path) { it.copy(active = LeafSide.entries[i]) }
+                            }
+                        }
+                    }
+                    if (cell.opening.hinges.size > 1 && !cell.isPair) Group("Петли") {
+                        Segmented(cell.opening.hinges.map { it.title }, cell.opening.hinges.indexOf(cell.hinge).coerceAtLeast(0),
+                            Modifier.padding(12.dp)) { i -> vm.updateCell(path) { it.copy(hinge = cell.opening.hinges[i]) } }
+                    }
+                    if (cell.opening != Opening.FIXED) Group {
+                        ToggleRow("Дверная створка", cell.door) { on -> vm.updateCell(path) { it.copy(door = on) } }
+                        Sep()
+                        Segmented(listOf("Внутрь", "Наружу"), if (cell.inward) 0 else 1, Modifier.padding(12.dp)) { i ->
+                            vm.updateCell(path) { it.copy(inward = i == 0) }
                         }
                     }
                 }
-                if (cell.opening.hinges.size > 1) Group("Петли") {
-                    Segmented(cell.opening.hinges.map { it.title }, cell.opening.hinges.indexOf(cell.hinge).coerceAtLeast(0),
-                        Modifier.padding(12.dp)) { i -> vm.updateCell(section, index) { it.copy(hinge = cell.opening.hinges[i]) } }
-                }
-                if (cell.opening != Opening.FIXED) Group {
-                    ToggleRow("Дверная створка", cell.door) { on -> vm.updateCell(section, index) { it.copy(door = on) } }
-                    Sep()
-                    Segmented(listOf("Внутрь", "Наружу"), if (cell.inward) 0 else 1, Modifier.padding(12.dp)) { i ->
-                        vm.updateCell(section, index) { it.copy(inward = i == 0) }
-                    }
-                }
                 Group("Размер") {
-                    if (s.cells.size > 1) NumberRow(if (cols) "Высота, мм" else "Ширина, мм", cell.sizeMm, min = 100) { v -> vm.setCellSize(section, index, v) }
-                    else ValueRow(if (cols) "Высота" else "Ширина", "${cell.sizeMm} мм")
-                    Sep()
-                    ValueRow(if (cols) "Ширина колонки" else "Высота ряда", "${s.sizeMm} мм")
+                    if (many) NumberRow(if (vertical) "Высота, мм" else "Ширина, мм", cell.sizeMm, min = 100) { v -> vm.setCellSize(path, v) }
+                    else ValueRow(if (vertical) "Высота" else "Ширина", "${cell.sizeMm} мм")
                 }
                 Group {
-                    ButtonRow("Разделить ячейку пополам", icon = { Icon(Icons.Outlined.VerticalSplit, null, tint = Accent) }) { vm.splitCell(section, index) }
-                    if (s.cells.size > 1) {
+                    ButtonRow(if (vertical) "Разделить по высоте пополам" else "Разделить по ширине пополам",
+                        icon = { Icon(Icons.Outlined.VerticalSplit, null, tint = Accent) }) { vm.splitCell(path) }
+                    if (!cell.isSplit) {
+                        Sep(52.dp)
+                        ButtonRow(if (vertical) "Разделить по ширине (поперёк)" else "Разделить по высоте (поперёк)",
+                            icon = { Icon(Icons.Outlined.VerticalSplit, null, tint = Accent) }) { vm.splitAcross(path) }
+                    }
+                    if (many) {
                         Sep(52.dp)
                         ButtonRow("Убрать деление (объединить)", color = Danger, icon = { Icon(Icons.Outlined.CropSquare, null, tint = Danger) }) {
-                            vm.removeCell(section, index); onDone()
+                            vm.removeCell(path); onDone()
                         }
                     }
                 }

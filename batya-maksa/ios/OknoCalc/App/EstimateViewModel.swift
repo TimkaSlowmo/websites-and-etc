@@ -256,7 +256,7 @@ final class EstimateViewModel: ObservableObject {
         }
     }
 
-    /// ИИ-фото текущего окна: по картинке схемы (точная сетка и створки) в выбранном стиле.
+    /// ИИ-фото текущего изделия: по фото чертежа и картинке схемы (точная сетка и створки) в выбранном стиле.
     func renderPhoto() async {
         guard let i = cur, !rendering.contains(positions[i].id) else { return }
         let p = positions[i]
@@ -269,7 +269,9 @@ final class EstimateViewModel: ObservableObject {
             let col = catalog.color(p.selection.colorId)
             if let col { s.color = "\(col.code) \(col.name)" }
             let scheme = SchemeRender.cleanPNG(spec: p.spec, frameHex: col?.hex ?? "#45494E")
-            let img = try await client.render(spec: s, scheme: scheme, style: renderStyle.rawValue)
+            // Фото чертежа — главный образец (форма, створки как нарисовано), схема — точная геометрия
+            let drawing = drawings[p.id]
+            let img = try await client.render(spec: s, scheme: scheme, drawing: drawing, style: renderStyle.rawValue)
             // Окно могли убрать из КП, пока рисовалось фото
             guard positions.contains(where: { $0.id == p.id }) else { return }
             withAnimation(.easeOut(duration: 0.5)) { renders[p.id] = img }
@@ -288,9 +290,67 @@ final class EstimateViewModel: ObservableObject {
     // MARK: Редактирование сетки
 
     func setSize(width: Int? = nil, height: Int? = nil) {
+        let w0 = spec.widthMm, h0 = spec.heightMm
         if let width { spec.widthMm = min(max(100, width), 20000) }
         if let height { spec.heightMm = min(max(100, height), 20000) }
+        // Фигура растягивается вместе с габаритом
+        if !spec.shape.isRect && spec.shape.kind != .arch { spec.shape = spec.shape.scaled(from: w0, h0, to: spec.widthMm, spec.heightMm) }
+        if spec.shape.kind == .arch { spec.shape.riseMm = min(spec.shape.riseMm, spec.widthMm / 2, spec.heightMm) }
         spec.fitLayout()
+    }
+
+    // MARK: Форма изделия
+
+    func setShape(_ kind: ShapeKind) {
+        guard kind != spec.shape.kind else { return }
+        spec.shape = ProductShape.preset(kind, width: spec.widthMm, height: spec.heightMm)
+        // Для арки — ряд под дугу, если сетка ещё простая
+        if kind == .arch, spec.layout.sections.count == 1, spec.layout.sections[0].cells.count == 1 {
+            let rise = spec.shape.riseMm
+            var top = Cell(sizeMm: spec.widthMm)
+            top.normalize()
+            var bottom = spec.layout.sections[0].cells[0]
+            bottom.sizeMm = spec.widthMm
+            spec.layout = Layout(split: .rows, sections: [GridSection(sizeMm: rise, cells: [top]),
+                                                          GridSection(sizeMm: spec.heightMm - rise, cells: [bottom])])
+        }
+        spec.fitLayout()
+    }
+
+    func setArchRise(_ v: Int) {
+        let rise = min(max(1, v), spec.widthMm / 2, spec.heightMm)
+        // Ряд под дугой следует за высотой арки
+        if spec.layout.split == .rows, spec.layout.sections.count >= 2, spec.layout.sections[0].sizeMm == spec.shape.riseMm {
+            let diff = rise - spec.layout.sections[0].sizeMm
+            if spec.layout.sections[1].sizeMm - diff >= 100 {
+                spec.layout.sections[0].sizeMm = rise
+                spec.layout.sections[1].sizeMm -= diff
+            }
+        }
+        spec.shape.riseMm = rise
+    }
+    func setTriangleApex(_ v: Int) { spec.shape = .triangle(width: spec.widthMm, height: spec.heightMm, apex: v) }
+    func setTrapezoid(top: Int? = nil, bottom: Int? = nil) {
+        let cur = spec.shape.trapezoidWidths(height: spec.heightMm)
+        spec.shape = .trapezoid(width: spec.widthMm, height: spec.heightMm, top: top ?? cur.top, bottom: bottom ?? cur.bottom)
+    }
+    func setSlope(left: Int? = nil, right: Int? = nil) {
+        let cur = spec.shape.slopeHeights(width: spec.widthMm, height: spec.heightMm)
+        spec.shape = .slope(width: spec.widthMm, height: spec.heightMm, left: left ?? cur.left, right: right ?? cur.right)
+    }
+    func setPoint(_ i: Int, x: Int? = nil, y: Int? = nil) {
+        guard spec.shape.points.indices.contains(i) else { return }
+        if let x { spec.shape.points[i][0] = min(max(0, x), spec.widthMm) }
+        if let y { spec.shape.points[i][1] = min(max(0, y), spec.heightMm) }
+    }
+    func addPoint() {
+        let pts = spec.shape.points
+        guard let last = pts.last, let first = pts.first else { return }
+        spec.shape.points.append([(last[0] + first[0]) / 2, (last[1] + first[1]) / 2])
+    }
+    func removePoint(_ i: Int) {
+        guard spec.shape.points.count > 3, spec.shape.points.indices.contains(i) else { return }
+        spec.shape.points.remove(at: i)
     }
 
     func setSplit(_ split: Split) {
@@ -299,7 +359,7 @@ final class EstimateViewModel: ObservableObject {
         let main = split == .columns ? spec.widthMm : spec.heightMm
         let cross = split == .columns ? spec.heightMm : spec.widthMm
         let n = spec.layout.sections.count
-        let opened = spec.layout.sections.flatMap(\.cells).first { $0.opening != .fixed }
+        let opened = spec.cellRects.map(\.cell).first { $0.opening != .fixed }
         spec.layout = Layout(split: split, sections: (0..<max(1, n)).map { i in
             var c = Cell(sizeMm: cross, opening: i == 0 ? (opened?.opening ?? .fixed) : .fixed, hinge: i == 0 ? (opened?.hinge ?? .none) : .none)
             c.normalize()
@@ -324,27 +384,74 @@ final class EstimateViewModel: ObservableObject {
         spec.fitLayout()
     }
 
-    /// Делит ячейку пополам в пределах своей секции.
-    func splitCell(section: Int, index: Int) {
-        guard spec.layout.sections.indices.contains(section), spec.layout.sections[section].cells.indices.contains(index) else { return }
-        let c = spec.layout.sections[section].cells[index]
-        let a = c.sizeMm / 2
-        spec.layout.sections[section].cells[index].sizeMm = c.sizeMm - a
-        spec.layout.sections[section].cells.insert(Cell(sizeMm: a), at: index + 1)
+    /// Делит ячейку пополам вдоль её уровня (новая соседняя ячейка).
+    func splitCell(_ path: [Int]) {
+        spec.modifySiblings(of: path) { cells, i in
+            let a = cells[i].sizeMm / 2
+            cells[i].sizeMm -= a
+            cells.insert(Cell(sizeMm: a), at: i + 1)
+        }
         spec.fitLayout()
     }
 
-    func removeCell(section: Int, index: Int) {
-        guard spec.layout.sections.indices.contains(section), spec.layout.sections[section].cells.count > 1 else { return }
-        let freed = spec.layout.sections[section].cells.remove(at: index).sizeMm
-        spec.layout.sections[section].cells[max(0, index - 1)].sizeMm += freed
+    /// Делит ячейку поперёк: две части по другой оси (например, створка над глухой частью внутри колонки).
+    func splitAcross(_ path: [Int]) {
+        // Размер ячейки поперёк её уровня — это размер родителя по другой оси
+        let across: Int
+        if path.count == 2 { across = spec.layout.sections.indices.contains(path[0]) ? spec.layout.sections[path[0]].sizeMm : 0 }
+        else { across = spec.cell(at: Array(path.dropLast())).map(\.sizeMm) ?? 0 }
+        guard across > 0 else { return }
+        spec.modifySiblings(of: path) { cells, i in
+            var first = cells[i]
+            first.parts = []
+            first.sizeMm = across - across / 2
+            cells[i].parts = [first, Cell(sizeMm: across / 2)]
+            cells[i].opening = .fixed
+            cells[i].leaves = 1
+        }
         spec.fitLayout()
     }
 
-    func updateCell(section: Int, index: Int, _ change: (inout Cell) -> Void) {
-        guard spec.layout.sections.indices.contains(section), spec.layout.sections[section].cells.indices.contains(index) else { return }
-        change(&spec.layout.sections[section].cells[index])
-        spec.layout.sections[section].cells[index].normalize()
+    /// Убирает ячейку (объединяет с соседней). Если у родителя осталась одна часть — деление снимается.
+    func removeCell(_ path: [Int]) {
+        guard spec.siblings(of: path).count > 1 else { return }
+        spec.modifySiblings(of: path) { cells, i in
+            let freed = cells.remove(at: i).sizeMm
+            cells[max(0, i - 1)].sizeMm += freed
+        }
+        if path.count > 2 {
+            let parent = Array(path.dropLast())
+            if let pc = spec.cell(at: parent), pc.parts.count == 1 {
+                spec.modifySiblings(of: parent) { cells, i in
+                    let size = cells[i].sizeMm
+                    var only = cells[i].parts[0]
+                    only.sizeMm = size
+                    cells[i] = only
+                }
+            }
+        }
+        spec.fitLayout()
+    }
+
+    /// Снять деление поперёк: ячейка берёт открывание первой части.
+    func unsplit(_ path: [Int]) {
+        spec.modifySiblings(of: path) { cells, i in
+            guard let first = cells[i].parts.first else { return }
+            let size = cells[i].sizeMm
+            var c = first
+            c.sizeMm = size
+            c.parts = []
+            c.normalize()
+            cells[i] = c
+        }
+        spec.fitLayout()
+    }
+
+    func updateCell(_ path: [Int], _ change: (inout Cell) -> Void) {
+        spec.modifySiblings(of: path) { cells, i in
+            change(&cells[i])
+            cells[i].normalize()
+        }
     }
 
     /// Меняет размер секции, забирая разницу у соседней.
@@ -355,18 +462,20 @@ final class EstimateViewModel: ObservableObject {
         let v = min(max(100, value), total - 100)
         spec.layout.sections[i].sizeMm = v
         spec.layout.sections[j].sizeMm = total - v
+        spec.fitLayout()
     }
 
-    func setCellSize(section: Int, index: Int, _ value: Int) {
-        guard spec.layout.sections.indices.contains(section) else { return }
-        var cells = spec.layout.sections[section].cells
-        guard cells.count > 1, cells.indices.contains(index) else { return }
-        let j = index == cells.count - 1 ? index - 1 : index + 1
-        let total = cells[index].sizeMm + cells[j].sizeMm
-        let v = min(max(100, value), total - 100)
-        cells[index].sizeMm = v
-        cells[j].sizeMm = total - v
-        spec.layout.sections[section].cells = cells
+    /// Меняет размер ячейки (части), забирая разницу у соседней на том же уровне.
+    func setCellSize(_ path: [Int], _ value: Int) {
+        guard spec.siblings(of: path).count > 1 else { return }
+        spec.modifySiblings(of: path) { cells, index in
+            let j = index == cells.count - 1 ? index - 1 : index + 1
+            let total = cells[index].sizeMm + cells[j].sizeMm
+            let v = min(max(100, value), total - 100)
+            cells[index].sizeMm = v
+            cells[j].sizeMm = total - v
+        }
+        spec.fitLayout()
     }
 
     /// Изменение размера, нажатого на схеме.
@@ -375,7 +484,7 @@ final class EstimateViewModel: ObservableObject {
         case .width: setSize(width: value)
         case .height: setSize(height: value)
         case .section: setSectionSize(d.section, value)
-        case .cell: setCellSize(section: d.section, index: d.index, value)
+        case .cell: setCellSize(d.path, value)
         }
     }
 
@@ -468,7 +577,27 @@ final class EstimateViewModel: ObservableObject {
                 GridSection(sizeMm: 750, cells: [Cell(sizeMm: 1650), Cell(sizeMm: 650)]),
             ])
             s2.quantity = 2
-            positions = [Position(mark: "ОК-1", spec: s, selection: sel), Position(mark: "ОК-2", spec: s2, selection: sel)]
+            // Фигурные изделия и двухстворчатая дверь (эскизы бати Макса)
+            var arch = WindowSpec()
+            arch.widthMm = 1400; arch.heightMm = 2600; arch.system = "BKT 77"
+            arch.shape = ProductShape(kind: .arch, riseMm: 500)
+            arch.layout = Layout(split: .rows, sections: [
+                GridSection(sizeMm: 500, cells: [Cell(sizeMm: 1400)]),
+                GridSection(sizeMm: 2100, cells: [Cell(sizeMm: 700), Cell(sizeMm: 700, parts: [Cell(sizeMm: 1500, opening: .tilt_turn, hinge: .right), Cell(sizeMm: 600)])]),
+            ])
+            var door = WindowSpec()
+            door.widthMm = 1600; door.heightMm = 2200; door.product = .door; door.inward = false; door.system = "BKT 77"
+            door.layout = Layout(split: .columns, sections: [GridSection(sizeMm: 1600, cells: [Cell(sizeMm: 2200, opening: .turn, hinge: .left, inward: false, door: true, leaves: 2)])])
+            var tri = WindowSpec()
+            tri.widthMm = 2100; tri.heightMm = 2300; tri.system = "BKT 77"
+            tri.shape = ProductShape(kind: .triangle, points: [[1050, 0], [2100, 2300], [0, 2300]])
+            tri.layout = Layout(split: .rows, sections: [
+                GridSection(sizeMm: 700, cells: [Cell(sizeMm: 2100)]),
+                GridSection(sizeMm: 1600, cells: [Cell(sizeMm: 810), Cell(sizeMm: 480, opening: .tilt_turn, hinge: .left), Cell(sizeMm: 810)]),
+            ])
+            positions = [Position(mark: "ОК-1", spec: s, selection: sel), Position(mark: "ОК-2", spec: s2, selection: sel),
+                         Position(mark: "ОК-3", spec: arch, selection: sel), Position(mark: "ОК-4", spec: door, selection: sel),
+                         Position(mark: "ОК-5", spec: tri, selection: sel)]
             options.objectName = "Демо-объект"
             current = 0
             phase = .ready
@@ -482,6 +611,9 @@ final class EstimateViewModel: ObservableObject {
                     try? FileManager.default.copyItem(at: url, to: docs)
                 }
             }
+        }
+        if let i = args.firstIndex(of: "-current"), i + 1 < args.count, let n = Int(args[i + 1]), positions.indices.contains(n) {
+            current = n
         }
         if let i = args.firstIndex(of: "-tab"), i + 1 < args.count {
             let map: [String: AppTab] = ["history": .history, "catalog": .catalog, "settings": .settings]

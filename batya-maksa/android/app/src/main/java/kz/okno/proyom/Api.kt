@@ -21,10 +21,12 @@ class Api(private val baseUrl: String) {
         return WindowSpec.fromJson(res.getJSONObject("spec"))
     }
 
-    /** ИИ-фото: scheme — PNG чистой схемы (до 512 px), по нему FLUX.2 рисует ту же сетку и створки. */
-    suspend fun render(spec: WindowSpec, scheme: ByteArray?, style: String): Bitmap {
+    /** ИИ-фото: drawing — фото чертежа (главный образец: форма, створки, двери как нарисовано),
+     *  scheme — PNG чистой схемы (до 512 px) — точная геометрия. */
+    suspend fun render(spec: WindowSpec, scheme: ByteArray?, drawing: Bitmap?, style: String): Bitmap {
         val body = JSONObject().put("spec", spec.toJson()).put("style", style)
         if (scheme != null) body.put("scheme", Base64.encodeToString(scheme, Base64.NO_WRAP))
+        if (drawing != null) body.put("drawing", withContext(Dispatchers.Default) { encode(drawing, 1024) })
         val res = post("render", body)
         val bytes = Base64.decode(res.getString("image"), Base64.DEFAULT)
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw ApiException("Сервер вернул неожиданный ответ")

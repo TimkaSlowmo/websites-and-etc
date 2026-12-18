@@ -7,7 +7,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 
-/** Выбор по каталогу для конкретного изделия. overrides — замены профилей по рекомендации (роль → артикул). */
+/** Выбор по каталогу для конкретного изделия. overrides — замены профилей по рекомендации (роль → артикул).
+ *  complexityOff / bendingOff — у фигурного изделия выключены наценка за сложность / услуга гиба (по умолчанию включены). */
 data class Selection(
     val systemId: String = "",
     val fillMm: Int = 32,
@@ -15,6 +16,8 @@ data class Selection(
     val colorInsideId: String = "",
     val installation: Boolean = false,
     val overrides: List<Pair<String, String>> = emptyList(),
+    val complexityOff: Boolean = false,
+    val bendingOff: Boolean = false,
 ) {
     fun override(role: String): String? = overrides.firstOrNull { it.first == role }?.second
     fun withOverride(role: String, code: String?): Selection =
@@ -23,12 +26,14 @@ data class Selection(
     fun toJson(): JSONObject = JSONObject().put("system_id", systemId).put("fill_mm", fillMm).put("color_id", colorId)
         .put("color_inside_id", colorInsideId).put("installation", installation)
         .put("overrides", JSONArray(overrides.map { JSONObject().put("role", it.first).put("code", it.second) }))
+        .put("complexity_off", complexityOff).put("bending_off", bendingOff)
 
     companion object {
         fun fromJson(o: JSONObject?) = if (o == null) Selection() else Selection(
             o.optString("system_id"), o.optInt("fill_mm", 32), o.optString("color_id"),
             o.optString("color_inside_id"), o.optBoolean("installation"),
             o.optJSONArray("overrides").objects().map { it.optString("role") to it.optString("code") },
+            o.optBoolean("complexity_off"), o.optBoolean("bending_off"),
         )
     }
 }
@@ -76,7 +81,7 @@ data class Position(
 
 enum class LineGroup(val title: String) {
     PROFILE("Профили"), GASKET("Уплотнители"), ACCESSORY("Комплектующие"), GLASS("Заполнение"),
-    HARDWARE("Фурнитура"), COLOR("Цвет"), LABOR("Изготовление"), INSTALL("Монтаж"),
+    HARDWARE("Фурнитура"), COLOR("Цвет"), SHAPE("Сложная форма"), LABOR("Изготовление"), INSTALL("Монтаж"),
 }
 
 data class PriceLine(
@@ -85,6 +90,7 @@ data class PriceLine(
 ) {
     val detail: String
         get() = if (group == LineGroup.COLOR) "+%.0f%% к профилям".format(qty)
+        else if (group == LineGroup.SHAPE && unit == "%") "+%.0f%% к стоимости изделия".format(qty)
         else (if (unit == "шт") "%.0f".format(qty) else "%.2f".format(qty)) + " $unit × " + Money.format(price, "KZT") +
             (if (note.isEmpty()) "" else " · $note")
 }
@@ -119,16 +125,18 @@ data class OfferBreakdown(
             .groupBy { it.code }.mapValues { e -> e.value.sumOf { it.bars ?: 0 } }
 }
 
-/** Детали изделия (мм) и величины для расчёта. */
+/** Детали изделия (мм) и величины для расчёта, створки (для проверок), комплекты фурнитуры, доп. предупреждения. */
 class Geometry(
     val v: Map<String, Double>,
     val pieces: Map<String, List<Int>>,
     val sashes: List<SashInfo>,
+    val hardware: Map<String, Int> = emptyMap(),
+    val extra: List<Pair<String, String>> = emptyList(),
 ) {
     operator fun get(k: String) = v[k] ?: 0.0
 }
 
-data class SashInfo(val ow: Int, val oh: Int, val gw: Int, val gh: Int, val section: Int, val index: Int, val door: Boolean)
+data class SashInfo(val ow: Int, val oh: Int, val gw: Int, val gh: Int, val name: String, val door: Boolean)
 
 /** Та же логика, что в tools/pricing_ref.py и в iOS (PricingEngine.swift). */
 object Pricing {
@@ -136,9 +144,16 @@ object Pricing {
     private val piecesOf = mapOf(
         "frame_perimeter_m" to "frame", "impost_length_m" to "impost", "sash_perimeter_m" to "sash", "door_perimeter_m" to "door",
         "door_width_m" to "threshold", "bead_length_m" to "bead", "vert_len_m" to "vert", "horiz_len_m" to "horiz", "grid_len_m" to "grid",
+        "door_out_perimeter_m" to "door_out", "door_in_perimeter_m" to "door_in",
+        "door_out_width_m" to "threshold_out", "door_in_width_m" to "threshold_in",
+        "door_out_shtulp_m" to "dshtulp_out", "door_in_shtulp_m" to "dshtulp_in", "sash_shtulp_m" to "wshtulp",
     )
+    private val hardwareOrder = listOf("tilt_turn", "turn", "tilt", "top_hung", "slide", "door", "door_double")
 
     private fun r0(x: Double) = floor(x + 0.5)
+
+    /** Стороны области: true — рама, false — импост (лево, верх, право, низ). */
+    private data class Edges(val l: Boolean, val t: Boolean, val r: Boolean, val b: Boolean)
 
     fun geometry(spec: WindowSpec, system: SystemDef): Geometry {
         val geo = system.geo ?: Geo()
@@ -152,79 +167,224 @@ object Pricing {
         val w = spec.widthMm
         val h = spec.heightMm
         val cols = spec.layout.split == Split.COLUMNS
-        val secs = spec.layout.sections
-        val crossTotal = if (cols) h else w
+        val doorProduct = spec.product == Product.DOOR
         val g = HashMap<String, Double>()
         fun add(k: String, v: Double) { g[k] = (g[k] ?: 0.0) + v }
         val p = HashMap<String, MutableList<Int>>()
         fun pc(k: String) = p.getOrPut(k) { mutableListOf() }
-        pc("frame").addAll(if (spec.product == Product.DOOR) listOf(w, h, h) else listOf(w, w, h, h))
-        g["frame_corners"] = 4.0
-        g["area_m2"] = w.toDouble() * h / 1_000_000
-        val n = secs.size
-        val panes = mutableListOf<Triple<Int, Int, Boolean>>()
+        val hw = HashMap<String, Int>()
+        fun addHw(k: String) { hw[k] = (hw[k] ?: 0) + 1 }
         val sashes = mutableListOf<SashInfo>()
-        secs.forEachIndexed { si, sec ->
-            val a = if (si == 0) f else i2
-            val b = if (si == n - 1) f else i2
-            val lightMain = sec.sizeMm - a - b
-            if (si > 0) pc("impost").add(r0(crossTotal - 2 * f).toInt())
-            val m = sec.cells.size
-            sec.cells.forEachIndexed { ci, cell ->
-                val c1 = if (ci == 0) f else i2
-                val c2 = if (ci == m - 1) f else i2
-                val lightCross = cell.sizeMm - c1 - c2
-                if (ci > 0) pc("impost").add(r0(lightMain).toInt())
-                val lw = r0(if (cols) lightMain else lightCross).toInt()
-                val lh = r0(if (cols) lightCross else lightMain).toInt()
-                val glw: Int
-                val glh: Int
-                if (cell.opening == Opening.FIXED) {
-                    glw = lw; glh = lh
-                } else {
-                    val ow = lw + 2 * ov
-                    val oh = lh + 2 * ov
-                    val face = if (cell.door) df else sf
-                    glw = ow - 2 * face; glh = oh - 2 * face
-                    if (cell.door) {
-                        pc("door").addAll(listOf(ow, ow, oh, oh)); pc("threshold").add(lw); add("doors", 1.0)
-                    } else {
-                        pc("sash").addAll(listOf(ow, ow, oh, oh)); add("sashes", 1.0)
-                    }
-                    sashes += SashInfo(ow, oh, glw - 2 * gap, glh - 2 * gap, si, ci, cell.door)
+        val extra = mutableListOf<Pair<String, String>>()
+        val poly = Outline.polygon(spec)
+        var light: List<PolyPoint>? = null
+        if (poly != null) {
+            val fr = Outline.pieces(poly, if (doorProduct) h.toDouble() else null)
+            pc("frame").addAll(fr.map { r0(it.length).toInt() })
+            g["arc_m"] = fr.filter { it.arc }.fold(0.0) { a, x -> a + x.length } / 1000
+            val n = poly.size
+            g["frame_corners"] = (0 until n).count { !(poly[it].arc && poly[(it + 1) % n].arc) }.toDouble()
+            g["area_m2"] = Outline.area(poly) / 1_000_000
+            pc("vert"); pc("horiz")
+            for (x in Outline.pieces(poly)) pc(if (x.vertical) "vert" else "horiz").add(r0(x.length).toInt())
+            light = Outline.inset(poly, f)
+        } else {
+            pc("frame").addAll(if (doorProduct) listOf(w, h, h) else listOf(w, w, h, h))
+            g["frame_corners"] = 4.0
+            g["area_m2"] = w.toDouble() * h / 1_000_000
+            pc("vert").addAll(listOf(h, h))
+            pc("horiz").addAll(listOf(w, w))
+        }
+        val panes = mutableListOf<Triple<Double, Double, Boolean>>()
+        fun dd(frame: Boolean) = if (frame) f else i2
+
+        fun rectPane(glw: Int, glh: Int, inSash: Boolean) {
+            pc("bead").addAll(listOf(glw, glw, glh - 2 * bd, glh - 2 * bd))
+            val gw = max(glw - 2 * gap, 50)
+            val gh = max(glh - 2 * gap, 50)
+            panes += Triple((gw * gh).toDouble(), (2 * (gw + gh)).toDouble(), inSash)
+        }
+
+        fun rectLeaf(lw: Int, lh: Int, name: String, door: Boolean, inward: Boolean, owGiven: Int? = null): Int {
+            val ow = owGiven ?: (lw + 2 * ov)
+            val oh = lh + 2 * ov
+            val face = if (door) df else sf
+            val glw = ow - 2 * face
+            val glh = oh - 2 * face
+            if (door) {
+                pc("door").addAll(listOf(ow, ow, oh, oh))
+                pc(if (inward) "door_in" else "door_out").addAll(listOf(ow, ow, oh, oh))
+                add("doors", 1.0)
+            } else {
+                pc("sash").addAll(listOf(ow, ow, oh, oh))
+                add("sashes", 1.0)
+            }
+            sashes += SashInfo(ow, oh, glw - 2 * gap, glh - 2 * gap, name, door)
+            rectPane(glw, glh, true)
+            return oh
+        }
+
+        fun leaf(x0: Double, y0: Double, cw: Double, ch: Double, e: Edges, cell: Cell, path: List<Int>) {
+            val lw = r0(cw - dd(e.l) - dd(e.r)).toInt()
+            val lh = r0(ch - dd(e.t) - dd(e.b)).toInt()
+            val op = cell.opening
+            val door = cell.door && op != Opening.FIXED
+            val inward = cell.inward
+            val name = (if (door) "Дверь " else "Створка ") + path.joinToString(".") { (it + 1).toString() }
+            val pair = cell.leaves == 2 && (op == Opening.TURN || op == Opening.TILT_TURN)
+            var clipped: List<PolyPoint>? = null
+            val lt = light
+            if (lt != null) {
+                val rect = listOf(PolyPoint(x0 + dd(e.l), y0 + dd(e.t)), PolyPoint(x0 + cw - dd(e.r), y0 + dd(e.t)),
+                    PolyPoint(x0 + cw - dd(e.r), y0 + ch - dd(e.b)), PolyPoint(x0 + dd(e.l), y0 + ch - dd(e.b)))
+                val full = (rect[1].x - rect[0].x) * (rect[2].y - rect[1].y)
+                val c = Outline.clip(rect, lt)
+                val a = if (c.isEmpty()) 0.0 else Outline.area(c)
+                if (a < 2500) return                       // ячейка вне контура
+                if (a < full * 0.99) clipped = c           // контур срезает больше 1 % проёма — фигурная ячейка
+            }
+            val cl = clipped
+            if (cl != null) {
+                if (op == Opening.FIXED) {
+                    for (x in Outline.pieces(cl)) pc("bead").add(r0(x.length).toInt())
+                    val gl = Outline.inset(cl, gap.toDouble())
+                    if (gl.isNotEmpty()) panes += Triple(Outline.area(gl), Outline.pieces(gl).fold(0.0) { a, x -> a + x.length }, false)
+                    return
                 }
-                pc("bead").addAll(listOf(glw, glw, glh - 2 * bd, glh - 2 * bd))
-                panes += Triple(max(glw - 2 * gap, 50), max(glh - 2 * gap, 50), cell.opening != Opening.FIXED)
+                val o = Outline.inset(cl, -ov.toDouble())
+                val face = if (door) df else sf
+                val key = if (door) (if (inward) "door_in" else "door_out") else "sash"
+                for (x in Outline.pieces(o)) {
+                    val v = r0(x.length).toInt()
+                    pc(key).add(v)
+                    if (door) pc("door").add(v)
+                }
+                if (door) {
+                    add("doors", 1.0)
+                    addHw("door")
+                    pc(if (inward) "threshold_in" else "threshold_out").add(lw)
+                    pc("threshold").add(lw)
+                } else {
+                    add("sashes", 1.0)
+                    addHw(op.key)
+                }
+                val bead = Outline.inset(o, face.toDouble())
+                if (bead.isNotEmpty()) {
+                    for (x in Outline.pieces(bead)) pc("bead").add(r0(x.length).toInt())
+                    val gl = Outline.inset(bead, gap.toDouble())
+                    if (gl.isNotEmpty()) panes += Triple(Outline.area(gl), Outline.pieces(gl).fold(0.0) { a, x -> a + x.length }, true)
+                }
+                val ow = r0(o.maxOf { it.x } - o.minOf { it.x }).toInt()
+                val oh = r0(o.maxOf { it.y } - o.minOf { it.y }).toInt()
+                sashes += SashInfo(ow, oh, ow - 2 * face - 2 * gap, oh - 2 * face - 2 * gap, name, door)
+                extra += "shaped_sash" to "$name: фигурная створка — уточните конструкцию у технолога"
+                return
+            }
+            if (op == Opening.FIXED) { rectPane(lw, lh, false); return }
+            if (!pair) {
+                rectLeaf(lw, lh, name, door, inward)
+                if (door) {
+                    pc(if (inward) "threshold_in" else "threshold_out").add(lw)
+                    pc("threshold").add(lw)
+                    addHw("door")
+                } else addHw(op.key)
+                return
+            }
+            // Двухстворчатая: со штульпом (без импоста) или с импостом между створками
+            if (cell.joint == Joint.IMPOST) {
+                pc("impost").add(r0(lh.toDouble()).toInt())
+                val lwa = r0((lw - 2 * i2) / 2).toInt()
+                val lwb = r0(lw - 2 * i2 - lwa).toInt()
+                rectLeaf(lwa, lh, "$name лев.", door, inward)
+                rectLeaf(lwb, lh, "$name прав.", door, inward)
+            } else {
+                val owt = lw + 2 * ov
+                val owa = r0(owt / 2.0).toInt()
+                val oh = rectLeaf(lw, lh, "$name лев.", door, inward, owa)
+                rectLeaf(lw, lh, "$name прав.", door, inward, owt - owa)
+                if (door) pc(if (inward) "dshtulp_in" else "dshtulp_out").add(oh) else pc("wshtulp").add(oh)
+            }
+            if (door) {
+                pc(if (inward) "threshold_in" else "threshold_out").add(lw)
+                pc("threshold").add(lw)
+                addHw("door_double")
+            } else {
+                addHw(op.key)
+                addHw(if (cell.joint == Joint.SHTULP) "turn" else op.key)
             }
         }
-        val inner = secs.flatMap { s -> s.cells.drop(1).map { s.sizeMm } }
-        if (cols) {
-            p["vert"] = (listOf(h, h) + List(max(0, n - 1)) { h }).toMutableList()
-            p["horiz"] = (listOf(w, w) + inner).toMutableList()
-        } else {
-            p["horiz"] = (listOf(w, w) + List(max(0, n - 1)) { w }).toMutableList()
-            p["vert"] = (listOf(h, h) + inner).toMutableList()
+
+        /** Части вдоль оси: импосты между ними, затем каждая часть (секции → ячейки → части ячейки → …). */
+        fun walk(sizes: List<Int>, kids: List<Pair<List<Cell>?, Cell?>>, axis: Axis, x0: Double, y0: Double, nw: Double, nh: Double, e: Edges, path: List<Int>) {
+            val n = sizes.size
+            val lx = nw - dd(e.l) - dd(e.r)
+            val ly = nh - dd(e.t) - dd(e.b)
+            var pos = if (axis == Axis.X) x0 else y0
+            for (k in 0 until n) {
+                val size = sizes[k].toDouble()
+                if (k > 0) {
+                    val lt = light
+                    if (axis == Axis.X) {
+                        if (lt != null && poly != null) {
+                            val v = Outline.clipSegment(PolyPoint(pos, y0 + dd(e.t)), PolyPoint(pos, y0 + nh - dd(e.b)), lt)
+                            if (v >= 1) pc("impost").add(r0(v).toInt())
+                            val m = Outline.clipSegment(PolyPoint(pos, y0), PolyPoint(pos, y0 + nh), poly)
+                            if (m >= 1) pc("vert").add(r0(m).toInt())
+                        } else {
+                            pc("impost").add(r0(ly).toInt())
+                            pc("vert").add(nh.toInt())
+                        }
+                    } else {
+                        if (lt != null && poly != null) {
+                            val v = Outline.clipSegment(PolyPoint(x0 + dd(e.l), pos), PolyPoint(x0 + nw - dd(e.r), pos), lt)
+                            if (v >= 1) pc("impost").add(r0(v).toInt())
+                            val m = Outline.clipSegment(PolyPoint(x0, pos), PolyPoint(x0 + nw, pos), poly)
+                            if (m >= 1) pc("horiz").add(r0(m).toInt())
+                        } else {
+                            pc("impost").add(r0(lx).toInt())
+                            pc("horiz").add(nw.toInt())
+                        }
+                    }
+                }
+                val first = k == 0
+                val last = k == n - 1
+                val cx: Double; val cy: Double; val cw: Double; val ch: Double
+                val ce: Edges
+                if (axis == Axis.X) {
+                    cx = pos; cy = y0; cw = size; ch = nh
+                    ce = Edges(if (first) e.l else false, e.t, if (last) e.r else false, e.b)
+                } else {
+                    cx = x0; cy = pos; cw = nw; ch = size
+                    ce = Edges(e.l, if (first) e.t else false, e.r, if (last) e.b else false)
+                }
+                val (cells, cell) = kids[k]
+                val sub = cells ?: cell?.parts ?: emptyList()
+                if (sub.isNotEmpty()) walk(sub.map { it.sizeMm }, sub.map { null to it }, axis.other, cx, cy, cw, ch, ce, path + k)
+                else if (cell != null) leaf(cx, cy, cw, ch, ce, cell, path + k)
+                pos += size
+            }
         }
-        p["grid"] = (p["vert"]!! + p["horiz"]!!).toMutableList()
+
+        val secs = spec.layout.sections
+        walk(secs.map { it.sizeMm }, secs.map { it.cells to null }, if (cols) Axis.X else Axis.Y, 0.0, 0.0, w.toDouble(), h.toDouble(), Edges(true, true, true, true), emptyList())
+        p["grid"] = (pc("vert") + pc("horiz")).toMutableList()
         g["imposts"] = (p["impost"]?.size ?: 0).toDouble()
-        for ((k, base) in listOf("frame" to "frame_perimeter_m", "impost" to "impost_length_m", "sash" to "sash_perimeter_m",
-            "door" to "door_perimeter_m", "threshold" to "door_width_m", "bead" to "bead_length_m",
-            "vert" to "vert_len_m", "horiz" to "horiz_len_m", "grid" to "grid_len_m")) {
-            g[base] = (p[k]?.sum() ?: 0) / 1000.0
-        }
-        for ((gw, gh, inSash) in panes) {
-            add("glass_area_m2", gw.toDouble() * gh / 1_000_000)
-            add("glass_perimeter_m", 2.0 * (gw + gh) / 1000)
+        for ((base, k) in piecesOf) g[base] = (p[k]?.sum() ?: 0) / 1000.0
+        for ((area, per, inSash) in panes) {
+            add("glass_area_m2", area / 1_000_000)
+            add("glass_perimeter_m", per / 1000)
             add("panes", 1.0)
             if (inSash) add("sash_panes", 1.0)
         }
-        return Geometry(g, p, sashes)
+        return Geometry(g, p, sashes, hw, extra)
     }
 
     fun ruleCode(r: Rule, spec: WindowSpec, sel: Selection): String? {
         var code = r.code
-        if (spec.product == Product.DOOR && r.doorCode != null) code = r.doorCode
         if (r.byFill != null) code = r.byFill.firstOrNull { sel.fillMm in it.min..it.max }?.code
+        val byH = r.byHeight
+        if (!byH.isNullOrEmpty()) code = (byH.firstOrNull { spec.heightMm <= it.max } ?: byH.last()).code
+        if (spec.product == Product.DOOR && r.doorCode != null) code = if (r.doorCodeIn != null && spec.doorInward) r.doorCodeIn else r.doorCode
         return sel.override(r.role) ?: code
     }
 
@@ -250,9 +410,12 @@ object Pricing {
         if (maxI != null && longestImpost != null && longestImpost > maxI) {
             add("impost_long", "Импост $longestImpost мм длиннее стандартного (${maxI.toInt()} мм)")
         }
+        system.rules.mapNotNull { it.byHeight?.lastOrNull() }.firstOrNull { spec.heightMm > it.max }?.let {
+            add("height_over", "Высота ${spec.heightMm} мм больше ${it.max} мм — стойки и ригели подбираются индивидуально")
+        }
         val kgM2 = c.glassItem(sel.fillMm)?.kgM2 ?: 25.0
         for (s in g.sashes) {
-            val name = "${if (s.door) "Дверь" else "Створка"} ${s.section + 1}.${s.index + 1} (${s.ow}×${s.oh} мм)"
+            val name = "${s.name} (${s.ow}×${s.oh} мм)"
             if (s.door) {
                 if (lim != null && ((lim.doorMaxW != null && s.ow > lim.doorMaxW) || (lim.doorMaxH != null && s.oh > lim.doorMaxH))) {
                     add("door_big", "$name больше стандартной двери (${i(lim.doorMaxW)}×${i(lim.doorMaxH)} мм)")
@@ -260,13 +423,14 @@ object Pricing {
                 continue
             }
             val l = lim ?: continue
-            val kg = s.gw.toDouble() * s.gh / 1_000_000 * kgM2 + 2.0 * (s.ow + s.oh) / 1000 * 1.65
+            val kg = max(s.gw, 0).toDouble() * max(s.gh, 0) / 1_000_000 * kgM2 + 2.0 * (s.ow + s.oh) / 1000 * 1.65
             if (s.ow > (l.sashMaxW ?: Double.MAX_VALUE) || s.oh > (l.sashMaxH ?: Double.MAX_VALUE) || kg > (l.sashMaxKg ?: Double.MAX_VALUE)) {
                 add("sash_big", "$name, ≈${Math.round(kg)} кг — больше стандартной (${i(l.sashMaxW)}×${i(l.sashMaxH)} мм, до ${i(l.sashMaxKg)} кг)")
             } else if (s.ow < (l.sashMinW ?: 0.0) || s.oh < (l.sashMinH ?: 0.0)) {
                 add("sash_small", "$name меньше минимальной для фурнитуры (${i(l.sashMinW)}×${i(l.sashMinH)} мм)")
             }
         }
+        for ((kind, text) in g.extra) add(kind, text)
         return out
     }
 
@@ -303,13 +467,8 @@ object Pricing {
         }
         if (scope == OfferScope.TURNKEY) {
             c.glassItem(sel.fillMm)?.let { out += Need(LineGroup.GLASS, it.name, "", "m2", g["glass_area_m2"], it.pricePerM2, null, "") }
-            val counts = HashMap<String, Int>()
-            for (s in spec.layout.sections) for (cell in s.cells) if (cell.opening != Opening.FIXED) {
-                val key = if (cell.door) "door" else cell.opening.key
-                counts[key] = (counts[key] ?: 0) + 1
-            }
-            for (key in listOf("tilt_turn", "turn", "tilt", "top_hung", "slide", "door")) {
-                val n = counts[key] ?: 0
+            for (key in hardwareOrder) {
+                val n = g.hardware[key] ?: 0
                 val hw = c.hardware.firstOrNull { it.opening == key } ?: continue
                 if (n > 0) out += Need(LineGroup.HARDWARE, hw.name, "", "pc", n.toDouble(), hw.price, null, "")
             }
@@ -421,6 +580,16 @@ object Pricing {
                 colorTitle += " / внутри " + (c.color(sel.colorInsideId)?.code ?: "")
             }
             if (pct > 0) lines += PriceLine(LineGroup.COLOR, "Цвет: $colorTitle", "", pct, "%", 0.0, profiles * pct / 100)
+            // Фигурное изделие: наценка за сложность (% от стоимости) и услуга гиба арки (за метр дуги)
+            val kind = Outline.kind(positions[i].spec)
+            if (kind != ShapeKind.RECT && !sel.complexityOff && c.complexityPercent > 0) {
+                val base = lines.sumOf { it.amount }
+                lines += PriceLine(LineGroup.SHAPE, "Наценка за сложность", "", c.complexityPercent, "%", 0.0, base * c.complexityPercent / 100)
+            }
+            val arc = x.g["arc_m"]
+            if (kind == ShapeKind.ARCH && !sel.bendingOff && c.bendingPerM > 0 && arc > 0) {
+                lines += PriceLine(LineGroup.SHAPE, "Услуга гиба", "", arc, "м", c.bendingPerM, arc * c.bendingPerM)
+            }
             val subtotal = lines.sumOf { it.amount }
             val markup = if (opt.scope == OfferScope.TURNKEY) subtotal * c.markupPercent / 100 else 0.0
             val unitTotal = r0(subtotal + markup)

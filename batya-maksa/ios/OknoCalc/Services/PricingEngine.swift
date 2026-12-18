@@ -9,6 +9,9 @@ struct Selection: Codable, Equatable, Hashable {
     var installation: Bool = false
     /// Замены профилей по рекомендации для нестандарта (роль правила → артикул)
     var overrides: [Override] = []
+    /// Фигурное изделие: выключить наценку за сложность / услугу гиба арки (по умолчанию включены)
+    var complexityOff: Bool = false
+    var bendingOff: Bool = false
 
     struct Override: Codable, Equatable, Hashable {
         var role: String
@@ -34,6 +37,8 @@ struct Selection: Codable, Equatable, Hashable {
         colorInsideId = (try? c.decode(String.self, forKey: .colorInsideId)) ?? ""
         installation = (try? c.decode(Bool.self, forKey: .installation)) ?? false
         overrides = (try? c.decode([Override].self, forKey: .overrides)) ?? []
+        complexityOff = (try? c.decode(Bool.self, forKey: .complexityOff)) ?? false
+        bendingOff = (try? c.decode(Bool.self, forKey: .bendingOff)) ?? false
     }
 }
 
@@ -71,7 +76,7 @@ struct Position: Codable, Identifiable, Equatable, Hashable {
 }
 
 enum LineGroup: String, CaseIterable {
-    case profile, gasket, accessory, glass, hardware, color, labor, install
+    case profile, gasket, accessory, glass, hardware, color, shape, labor, install
 
     var title: String {
         switch self {
@@ -81,6 +86,7 @@ enum LineGroup: String, CaseIterable {
         case .glass: return "Заполнение"
         case .hardware: return "Фурнитура"
         case .color: return "Цвет"
+        case .shape: return "Сложная форма"
         case .labor: return "Изготовление"
         case .install: return "Монтаж"
         }
@@ -100,6 +106,7 @@ struct PriceLine: Identifiable, Equatable {
 
     var detail: String {
         if group == .color { return String(format: "+%.0f%% к профилям", qty) }
+        if group == .shape && unit == "%" { return String(format: "+%.0f%% к стоимости изделия", qty) }
         let q = String(format: unit == "шт" ? "%.0f" : "%.2f", qty)
         return "\(q) \(unit) × \(Money.format(price, currency: "KZT"))" + (note.isEmpty ? "" : " · \(note)")
     }
@@ -169,11 +176,22 @@ struct OfferBreakdown: Equatable {
     }
 }
 
+/// Створка для проверки стандартных размеров.
+struct SashInfo {
+    var ow: Int, oh: Int, gw: Int, gh: Int
+    var name: String
+    var door: Bool
+}
+
 /// Детали изделия (мм) и величины, от которых считаются позиции (как в tools/pricing_ref.py).
 struct Geometry {
     var v: [String: Double] = [:]
     var pieces: [String: [Int]] = [:]
-    var sashes: [(ow: Int, oh: Int, gw: Int, gh: Int, section: Int, index: Int, door: Bool)] = []
+    var sashes: [SashInfo] = []
+    /// Комплекты фурнитуры: tilt_turn, turn, tilt, top_hung, slide, door, door_double
+    var hardware: [String: Int] = [:]
+    /// Дополнительные предупреждения (фигурная створка)
+    var extra: [(kind: String, text: String)] = []
     subscript(key: String) -> Double { v[key] ?? 0 }
 }
 
@@ -182,7 +200,11 @@ enum PricingEngine {
     static let piecesOf: [String: String] = [
         "frame_perimeter_m": "frame", "impost_length_m": "impost", "sash_perimeter_m": "sash", "door_perimeter_m": "door",
         "door_width_m": "threshold", "bead_length_m": "bead", "vert_len_m": "vert", "horiz_len_m": "horiz", "grid_len_m": "grid",
+        "door_out_perimeter_m": "door_out", "door_in_perimeter_m": "door_in",
+        "door_out_width_m": "threshold_out", "door_in_width_m": "threshold_in",
+        "door_out_shtulp_m": "dshtulp_out", "door_in_shtulp_m": "dshtulp_in", "sash_shtulp_m": "wshtulp",
     ]
+    static let hardwareOrder = ["tilt_turn", "turn", "tilt", "top_hung", "slide", "door", "door_double"]
 
     static func r0(_ x: Double) -> Double { (x + 0.5).rounded(.down) }
 
@@ -193,75 +215,225 @@ enum PricingEngine {
         let bd = Int(geo.beadDeduct), gap = Int(geo.glassGap)
         let W = spec.widthMm, H = spec.heightMm
         let cols = spec.layout.split == .columns
-        let secs = spec.layout.sections
-        let crossTotal = cols ? H : W
+        let doorProduct = spec.product == .door
         var g = Geometry()
-        var p: [String: [Int]] = ["frame": spec.product == .door ? [W, H, H] : [W, W, H, H]]
-        g.v["frame_corners"] = 4
-        g.v["area_m2"] = Double(W) * Double(H) / 1_000_000
-        let n = secs.count
-        var panes: [(Int, Int, Bool)] = []
-        for (si, sec) in secs.enumerated() {
-            let a = si == 0 ? F : I2, b = si == n - 1 ? F : I2
-            let lightMain = Double(sec.sizeMm) - a - b
-            if si > 0 { p["impost", default: []].append(Int(r0(Double(crossTotal) - 2 * F))) }
-            let m = sec.cells.count
-            for (ci, cell) in sec.cells.enumerated() {
-                let c1 = ci == 0 ? F : I2, c2 = ci == m - 1 ? F : I2
-                let lightCross = Double(cell.sizeMm) - c1 - c2
-                if ci > 0 { p["impost", default: []].append(Int(r0(lightMain))) }
-                let lw = Int(r0(cols ? lightMain : lightCross)), lh = Int(r0(cols ? lightCross : lightMain))
-                let glw: Int, glh: Int
-                if cell.opening == .fixed {
-                    glw = lw; glh = lh
-                } else {
-                    let door = cell.door
-                    let ow = lw + 2 * ov, oh = lh + 2 * ov
-                    let face = door ? df : sf
-                    glw = ow - 2 * face; glh = oh - 2 * face
-                    if door {
-                        p["door", default: []] += [ow, ow, oh, oh]
-                        p["threshold", default: []].append(lw)
-                        g.v["doors", default: 0] += 1
-                    } else {
-                        p["sash", default: []] += [ow, ow, oh, oh]
-                        g.v["sashes", default: 0] += 1
-                    }
-                    g.sashes.append((ow, oh, glw - 2 * gap, glh - 2 * gap, si, ci, door))
+        var p: [String: [Int]] = [:]
+        func put(_ k: String, _ v: Int) { p[k, default: []].append(v) }
+        func put(_ k: String, _ v: [Int]) { p[k, default: []] += v }
+        var hw: [String: Int] = [:]
+        func addHw(_ k: String) { hw[k, default: 0] += 1 }
+        let P = Outline.polygon(spec)
+        var L: [PolyPoint]? = nil
+        if let P {
+            let fr = Outline.pieces(P, skipBottom: doorProduct ? Double(H) : nil)
+            p["frame"] = fr.map { Int(r0($0.length)) }
+            g.v["arc_m"] = fr.filter(\.arc).reduce(0) { $0 + $1.length } / 1000
+            let n = P.count
+            g.v["frame_corners"] = Double((0..<n).filter { !(P[$0].arc && P[($0 + 1) % n].arc) }.count)
+            g.v["area_m2"] = Outline.area(P) / 1_000_000
+            p["vert"] = []; p["horiz"] = []
+            for x in Outline.pieces(P) { put(x.vertical ? "vert" : "horiz", Int(r0(x.length))) }
+            L = Outline.inset(P, F)
+        } else {
+            p["frame"] = doorProduct ? [W, H, H] : [W, W, H, H]
+            g.v["frame_corners"] = 4
+            g.v["area_m2"] = Double(W) * Double(H) / 1_000_000
+            p["vert"] = [H, H]
+            p["horiz"] = [W, W]
+        }
+        var panes: [(area: Double, per: Double, inSash: Bool)] = []
+        func dd(_ e: Bool) -> Double { e ? F : I2 }   // true — рама, false — импост
+
+        func rectPane(_ glw: Int, _ glh: Int, _ inSash: Bool) {
+            put("bead", [glw, glw, glh - 2 * bd, glh - 2 * bd])
+            let gw = max(glw - 2 * gap, 50), gh = max(glh - 2 * gap, 50)
+            panes.append((Double(gw * gh), Double(2 * (gw + gh)), inSash))
+        }
+
+        @discardableResult
+        func rectLeaf(_ lw: Int, _ lh: Int, _ name: String, _ door: Bool, _ inward: Bool, _ owGiven: Int? = nil) -> Int {
+            let ow = owGiven ?? (lw + 2 * ov)
+            let oh = lh + 2 * ov
+            let face = door ? df : sf
+            let glw = ow - 2 * face, glh = oh - 2 * face
+            if door {
+                put("door", [ow, ow, oh, oh])
+                put(inward ? "door_in" : "door_out", [ow, ow, oh, oh])
+                g.v["doors", default: 0] += 1
+            } else {
+                put("sash", [ow, ow, oh, oh])
+                g.v["sashes", default: 0] += 1
+            }
+            g.sashes.append(SashInfo(ow: ow, oh: oh, gw: glw - 2 * gap, gh: glh - 2 * gap, name: name, door: door))
+            rectPane(glw, glh, true)
+            return oh
+        }
+
+        /// edges: (лево, верх, право, низ) — true: рама, false: импост
+        func leaf(_ x0: Double, _ y0: Double, _ w: Double, _ h: Double, _ e: (Bool, Bool, Bool, Bool), _ cell: Cell, _ path: [Int]) {
+            let lw = Int(r0(w - dd(e.0) - dd(e.2)))
+            let lh = Int(r0(h - dd(e.1) - dd(e.3)))
+            let op = cell.opening
+            let door = cell.door && op != .fixed
+            let inward = cell.inward
+            let name = (door ? "Дверь " : "Створка ") + path.map { String($0 + 1) }.joined(separator: ".")
+            let pair = cell.leaves == 2 && (op == .turn || op == .tilt_turn)
+            var clipped: [PolyPoint]? = nil
+            if let L {
+                let R = [PolyPoint(x: x0 + dd(e.0), y: y0 + dd(e.1)), PolyPoint(x: x0 + w - dd(e.2), y: y0 + dd(e.1)),
+                         PolyPoint(x: x0 + w - dd(e.2), y: y0 + h - dd(e.3)), PolyPoint(x: x0 + dd(e.0), y: y0 + h - dd(e.3))]
+                let full = (R[1].x - R[0].x) * (R[2].y - R[1].y)
+                let C = Outline.clip(R, by: L)
+                let a = C.isEmpty ? 0 : Outline.area(C)
+                if a < 2500 { return }                  // ячейка вне контура
+                if a < full * 0.99 { clipped = C }      // контур срезает больше 1 % проёма — фигурная ячейка
+            }
+            if let C = clipped {
+                if op == .fixed {
+                    for x in Outline.pieces(C) { put("bead", Int(r0(x.length))) }
+                    let G = Outline.inset(C, Double(gap))
+                    if !G.isEmpty { panes.append((Outline.area(G), Outline.pieces(G).reduce(0) { $0 + $1.length }, false)) }
+                    return
                 }
-                p["bead", default: []] += [glw, glw, glh - 2 * bd, glh - 2 * bd]
-                panes.append((max(glw - 2 * gap, 50), max(glh - 2 * gap, 50), cell.opening != .fixed))
+                let O = Outline.inset(C, -Double(ov))
+                let face = door ? df : sf
+                let key = door ? (inward ? "door_in" : "door_out") : "sash"
+                for x in Outline.pieces(O) {
+                    let v = Int(r0(x.length))
+                    put(key, v)
+                    if door { put("door", v) }
+                }
+                if door {
+                    g.v["doors", default: 0] += 1
+                    addHw("door")
+                    put(inward ? "threshold_in" : "threshold_out", lw)
+                    put("threshold", lw)
+                } else {
+                    g.v["sashes", default: 0] += 1
+                    addHw(op.rawValue)
+                }
+                let B = Outline.inset(O, Double(face))
+                if !B.isEmpty {
+                    for x in Outline.pieces(B) { put("bead", Int(r0(x.length))) }
+                    let G = Outline.inset(B, Double(gap))
+                    if !G.isEmpty { panes.append((Outline.area(G), Outline.pieces(G).reduce(0) { $0 + $1.length }, true)) }
+                }
+                let xs = O.map(\.x), ys = O.map(\.y)
+                let ow = Int(r0((xs.max() ?? 0) - (xs.min() ?? 0))), oh = Int(r0((ys.max() ?? 0) - (ys.min() ?? 0)))
+                g.sashes.append(SashInfo(ow: ow, oh: oh, gw: ow - 2 * face - 2 * gap, gh: oh - 2 * face - 2 * gap, name: name, door: door))
+                g.extra.append(("shaped_sash", "\(name): фигурная створка — уточните конструкцию у технолога"))
+                return
+            }
+            if op == .fixed { rectPane(lw, lh, false); return }
+            if !pair {
+                rectLeaf(lw, lh, name, door, inward)
+                if door {
+                    put(inward ? "threshold_in" : "threshold_out", lw)
+                    put("threshold", lw)
+                    addHw("door")
+                } else {
+                    addHw(op.rawValue)
+                }
+                return
+            }
+            // Двухстворчатая: со штульпом (без импоста) или с импостом между створками
+            if cell.joint == .impost {
+                put("impost", Int(r0(Double(lh))))
+                let lwa = Int(r0((Double(lw) - 2 * I2) / 2))
+                let lwb = Int(r0(Double(lw) - 2 * I2 - Double(lwa)))
+                rectLeaf(lwa, lh, name + " лев.", door, inward)
+                rectLeaf(lwb, lh, name + " прав.", door, inward)
+            } else {
+                let owt = lw + 2 * ov
+                let owa = Int(r0(Double(owt) / 2))
+                let oh = rectLeaf(lw, lh, name + " лев.", door, inward, owa)
+                rectLeaf(lw, lh, name + " прав.", door, inward, owt - owa)
+                if door { put(inward ? "dshtulp_in" : "dshtulp_out", oh) } else { put("wshtulp", oh) }
+            }
+            if door {
+                put(inward ? "threshold_in" : "threshold_out", lw)
+                put("threshold", lw)
+                addHw("door_double")
+            } else {
+                addHw(op.rawValue)
+                addHw(cell.joint == .shtulp ? "turn" : op.rawValue)
             }
         }
-        let inner = secs.flatMap { s in s.cells.dropFirst().map { _ in s.sizeMm } }
-        if cols {
-            p["vert"] = [H, H] + Array(repeating: H, count: max(0, n - 1))
-            p["horiz"] = [W, W] + inner
-        } else {
-            p["horiz"] = [W, W] + Array(repeating: W, count: max(0, n - 1))
-            p["vert"] = [H, H] + inner
+
+        /// Части вдоль оси (x — слева направо, y — сверху вниз): импосты между ними, затем каждая часть.
+        func walk(_ sizes: [Int], _ kids: [(cells: [Cell]?, cell: Cell?)], _ axis: Axis, _ x0: Double, _ y0: Double, _ w: Double, _ h: Double,
+                  _ e: (Bool, Bool, Bool, Bool), _ path: [Int]) {
+            let n = sizes.count
+            let lx = w - dd(e.0) - dd(e.2)
+            let ly = h - dd(e.1) - dd(e.3)
+            var pos = axis == .x ? x0 : y0
+            for k in 0..<n {
+                let size = Double(sizes[k])
+                if k > 0 {
+                    if axis == .x {
+                        if let L, let P {
+                            let v = Outline.clipSegment(PolyPoint(x: pos, y: y0 + dd(e.1)), PolyPoint(x: pos, y: y0 + h - dd(e.3)), L)
+                            if v >= 1 { put("impost", Int(r0(v))) }
+                            let m = Outline.clipSegment(PolyPoint(x: pos, y: y0), PolyPoint(x: pos, y: y0 + h), P)
+                            if m >= 1 { put("vert", Int(r0(m))) }
+                        } else {
+                            put("impost", Int(r0(ly)))
+                            put("vert", Int(h))
+                        }
+                    } else {
+                        if let L, let P {
+                            let v = Outline.clipSegment(PolyPoint(x: x0 + dd(e.0), y: pos), PolyPoint(x: x0 + w - dd(e.2), y: pos), L)
+                            if v >= 1 { put("impost", Int(r0(v))) }
+                            let m = Outline.clipSegment(PolyPoint(x: x0, y: pos), PolyPoint(x: x0 + w, y: pos), P)
+                            if m >= 1 { put("horiz", Int(r0(m))) }
+                        } else {
+                            put("impost", Int(r0(lx)))
+                            put("horiz", Int(w))
+                        }
+                    }
+                }
+                let first = k == 0, last = k == n - 1
+                let cx: Double, cy: Double, cw: Double, ch: Double
+                let ce: (Bool, Bool, Bool, Bool)
+                if axis == .x {
+                    (cx, cy, cw, ch) = (pos, y0, size, h)
+                    ce = (first ? e.0 : false, e.1, last ? e.2 : false, e.3)
+                } else {
+                    (cx, cy, cw, ch) = (x0, pos, w, size)
+                    ce = (e.0, first ? e.1 : false, e.2, last ? e.3 : false)
+                }
+                let kid = kids[k]
+                let sub: [Cell] = kid.cells ?? kid.cell?.parts ?? []
+                if !sub.isEmpty {
+                    walk(sub.map(\.sizeMm), sub.map { (nil, $0) }, axis.other, cx, cy, cw, ch, ce, path + [k])
+                } else if let c = kid.cell {
+                    leaf(cx, cy, cw, ch, ce, c, path + [k])
+                }
+                pos += size
+            }
         }
+
+        let secs = spec.layout.sections
+        walk(secs.map(\.sizeMm), secs.map { ($0.cells, nil) }, cols ? .x : .y, 0, 0, Double(W), Double(H), (true, true, true, true), [])
         p["grid"] = (p["vert"] ?? []) + (p["horiz"] ?? [])
         g.v["imposts"] = Double(p["impost"]?.count ?? 0)
-        for (k, base) in [("frame", "frame_perimeter_m"), ("impost", "impost_length_m"), ("sash", "sash_perimeter_m"),
-                          ("door", "door_perimeter_m"), ("threshold", "door_width_m"), ("bead", "bead_length_m"),
-                          ("vert", "vert_len_m"), ("horiz", "horiz_len_m"), ("grid", "grid_len_m")] {
-            g.v[base] = Double((p[k] ?? []).reduce(0, +)) / 1000
-        }
-        for (gw, gh, inSash) in panes {
-            g.v["glass_area_m2", default: 0] += Double(gw) * Double(gh) / 1_000_000
-            g.v["glass_perimeter_m", default: 0] += 2 * Double(gw + gh) / 1000
+        for (base, k) in piecesOf { g.v[base] = Double((p[k] ?? []).reduce(0, +)) / 1000 }
+        for x in panes {
+            g.v["glass_area_m2", default: 0] += x.area / 1_000_000
+            g.v["glass_perimeter_m", default: 0] += x.per / 1000
             g.v["panes", default: 0] += 1
-            if inSash { g.v["sash_panes", default: 0] += 1 }
+            if x.inSash { g.v["sash_panes", default: 0] += 1 }
         }
         g.pieces = p
+        g.hardware = hw
         return g
     }
 
     static func ruleCode(_ r: Rule, _ spec: WindowSpec, _ sel: Selection) -> String? {
         var code = r.code
-        if spec.product == .door, let d = r.doorCode { code = d }
         if let byFill = r.byFill { code = byFill.first { $0.min <= sel.fillMm && sel.fillMm <= $0.max }?.code }
+        if let byH = r.byHeight, let lastH = byH.last { code = (byH.first { spec.heightMm <= $0.max } ?? lastH).code }
+        if spec.product == .door, let d = r.doorCode { code = (r.doorCodeIn != nil && spec.doorInward) ? r.doorCodeIn : d }
         if let o = sel.override(r.role) { return o }
         return code
     }
@@ -285,9 +457,12 @@ enum PricingEngine {
         if let maxI = lim?.impostMaxMm, let longest = g.pieces["impost"]?.max(), Double(longest) > maxI {
             add("impost_long", "Импост \(longest) мм длиннее стандартного (\(Int(maxI)) мм)")
         }
+        if let top = system.rules.compactMap({ $0.byHeight?.last }).first(where: { spec.heightMm > $0.max }) {
+            add("height_over", "Высота \(spec.heightMm) мм больше \(top.max) мм — стойки и ригели подбираются индивидуально")
+        }
         let kgM2 = c.glassItem(for: sel.fillMm)?.kgM2 ?? 25
         for s in g.sashes {
-            let name = "\(s.door ? "Дверь" : "Створка") \(s.section + 1).\(s.index + 1) (\(s.ow)×\(s.oh) мм)"
+            let name = "\(s.name) (\(s.ow)×\(s.oh) мм)"
             if s.door {
                 if let l = lim, (l.doorMaxW != nil && Double(s.ow) > l.doorMaxW!) || (l.doorMaxH != nil && Double(s.oh) > l.doorMaxH!) {
                     add("door_big", "\(name) больше стандартной двери (\(i(l.doorMaxW))×\(i(l.doorMaxH)) мм)")
@@ -295,13 +470,14 @@ enum PricingEngine {
                 continue
             }
             guard let l = lim else { continue }
-            let kg = Double(s.gw) * Double(s.gh) / 1_000_000 * kgM2 + 2 * Double(s.ow + s.oh) / 1000 * 1.65
+            let kg = Double(max(s.gw, 0)) * Double(max(s.gh, 0)) / 1_000_000 * kgM2 + 2 * Double(s.ow + s.oh) / 1000 * 1.65
             if Double(s.ow) > (l.sashMaxW ?? .infinity) || Double(s.oh) > (l.sashMaxH ?? .infinity) || kg > (l.sashMaxKg ?? .infinity) {
                 add("sash_big", "\(name), ≈\(Int(kg.rounded())) кг — больше стандартной (\(i(l.sashMaxW))×\(i(l.sashMaxH)) мм, до \(i(l.sashMaxKg)) кг)")
             } else if Double(s.ow) < (l.sashMinW ?? 0) || Double(s.oh) < (l.sashMinH ?? 0) {
                 add("sash_small", "\(name) меньше минимальной для фурнитуры (\(i(l.sashMinW))×\(i(l.sashMinH)) мм)")
             }
         }
+        for x in g.extra { add(x.kind, x.text) }
         return out
     }
 
@@ -346,10 +522,8 @@ enum PricingEngine {
             if let gi = c.glassItem(for: sel.fillMm) {
                 out.append(Need(group: .glass, role: gi.name, code: "", unit: "m2", qty: g["glass_area_m2"], price: gi.pricePerM2, pieces: nil, colorKey: ""))
             }
-            var counts: [String: Int] = [:]
-            for s in spec.layout.sections { for cell in s.cells where cell.opening != .fixed { counts[cell.door ? "door" : cell.opening.rawValue, default: 0] += 1 } }
-            for key in ["tilt_turn", "turn", "tilt", "top_hung", "slide", "door"] {
-                guard let n = counts[key], n > 0, let h = c.hardware.first(where: { $0.opening == key }) else { continue }
+            for key in hardwareOrder {
+                guard let n = g.hardware[key], n > 0, let h = c.hardware.first(where: { $0.opening == key }) else { continue }
                 out.append(Need(group: .hardware, role: h.name, code: "", unit: "pc", qty: Double(n), price: h.price, pieces: nil, colorKey: ""))
             }
             let area = g["area_m2"]
@@ -475,6 +649,17 @@ enum PricingEngine {
             }
             if pct > 0 {
                 lines.append(PriceLine(group: .color, title: "Цвет: \(colorTitle)", code: "", qty: pct, unit: "%", price: 0, amount: profiles * pct / 100))
+            }
+            // Фигурное изделие: наценка за сложность (% от стоимости) и услуга гиба арки (за метр дуги)
+            let kind = Outline.kind(positions[i].spec)
+            if kind != .rect && !sel.complexityOff && c.complexity > 0 {
+                let base = lines.reduce(0) { $0 + $1.amount }
+                lines.append(PriceLine(group: .shape, title: "Наценка за сложность", code: "", qty: c.complexity, unit: "%", price: 0,
+                                       amount: base * c.complexity / 100))
+            }
+            let arc = x.g["arc_m"]
+            if kind == .arch && !sel.bendingOff && c.bending > 0 && arc > 0 {
+                lines.append(PriceLine(group: .shape, title: "Услуга гиба", code: "", qty: arc, unit: "м", price: c.bending, amount: arc * c.bending))
             }
             let subtotal = lines.reduce(0) { $0 + $1.amount }
             let markup = opt.scope == .turnkey ? subtotal * c.markupPercent / 100 : 0

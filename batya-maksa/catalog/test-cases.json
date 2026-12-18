@@ -857,33 +857,35 @@
   "expected": {
    "unit_totals": [
     486615,
-    722810,
-    542480,
-    905374,
+    723979,
+    536642,
+    918990,
     247309
    ],
    "totals": [
     486615,
-    722810,
-    1084960,
-    905374,
+    723979,
+    1073284,
+    918990,
     494618
    ],
-   "subtotal": 3694377,
+   "subtotal": 3697486,
    "discount": 0,
-   "total": 3694377,
-   "vat_included": 509569,
+   "total": 3697486,
+   "vat_included": 509998,
    "bars": {
     "WDT.77.F0002": 2,
     "WDT.77.M0002": 3,
     "WDT.77.V0018": 3,
-    "WDT.67.G0003": 5,
-    "WDT.77.F0004": 4,
-    "WDT.77.V0007": 4,
-    "WDT.77.P0002": 2,
-    "WDT.67.G0001": 2,
+    "WDT.67.G0003": 7,
+    "WDT.77.F0004": 2,
+    "WDT.77.V0007": 2,
+    "WDT.77.P0003": 1,
+    "WDT.77.F0005": 2,
+    "WDT.77.V0008": 2,
+    "WDT.77.P0002": 1,
     "FST.50.S0005": 2,
-    "FST.50.R0004": 2,
+    "FST.50.R0005": 2,
     "FST.50.PP001": 4,
     "FST.50.CP002": 2,
     "FST.50.CP001": 2,
@@ -982,6 +984,1070 @@
    "bars": {},
    "warnings": [
     []
+   ]
+  }
+ },
+ {
+  "name": "Двухстворчатая дверь со штульпом 1600×2200, наружу, пассивная слева (фото 4)",
+  "offer": {
+   "options": {
+    "scope": "materials",
+    "cutting": false,
+    "gasket_round": false,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 1600,
+      "height_mm": 2200,
+      "product": "door",
+      "quantity": 1,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 1600,
+         "cells": [
+          {
+           "size_mm": 2200,
+           "opening": "turn",
+           "hinge": "left",
+           "inward": false,
+           "door": true,
+           "leaves": 2,
+           "joint": "shtulp",
+           "active": "right"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    229206
+   ],
+   "totals": [
+    229206
+   ],
+   "subtotal": 229206,
+   "discount": 0,
+   "total": 229206,
+   "vat_included": 31615,
+   "bars": {},
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Та же дверь внутрь, под ключ: двухстворчатая фурнитура, монтаж",
+  "offer": {
+   "options": {
+    "scope": "turnkey",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 1600,
+      "height_mm": 2200,
+      "product": "door",
+      "quantity": 1,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 1600,
+         "cells": [
+          {
+           "size_mm": 2200,
+           "opening": "turn",
+           "hinge": "left",
+           "inward": true,
+           "door": true,
+           "leaves": 2,
+           "joint": "shtulp",
+           "active": "right"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": true
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    617471
+   ],
+   "totals": [
+    617471
+   ],
+   "subtotal": 617471,
+   "discount": 0,
+   "total": 617471,
+   "vat_included": 85168,
+   "bars": {
+    "WDT.77.F0005": 1,
+    "WDT.77.V0008": 2,
+    "WDT.77.A0004": 1,
+    "WDT.77.P0002": 1,
+    "WDT.67.G0003": 2
+   },
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Арка 1400×2600, дуга 500 (фото 1): сложность и услуга гиба, под ключ",
+  "offer": {
+   "options": {
+    "scope": "turnkey",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 1400,
+      "height_mm": 2600,
+      "product": "window",
+      "quantity": 1,
+      "layout": {
+       "split": "rows",
+       "sections": [
+        {
+         "size_mm": 500,
+         "cells": [
+          {
+           "size_mm": 1400,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 2100,
+         "cells": [
+          {
+           "size_mm": 700,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 700,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false,
+           "parts": [
+            {
+             "size_mm": 1500,
+             "opening": "tilt_turn",
+             "hinge": "right",
+             "inward": true,
+             "door": false
+            },
+            {
+             "size_mm": 600,
+             "opening": "fixed",
+             "hinge": "none",
+             "inward": true,
+             "door": false
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "shape": {
+       "kind": "arch",
+       "rise_mm": 500
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": true
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    662415
+   ],
+   "totals": [
+    662415
+   ],
+   "subtotal": 662415,
+   "discount": 0,
+   "total": 662415,
+   "vat_included": 91368,
+   "bars": {
+    "WDT.77.F0002": 2,
+    "WDT.77.M0002": 1,
+    "WDT.77.V0018": 1,
+    "WDT.67.G0003": 3
+   },
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Треугольник 2100×2300 (фото 2): поворотно-откидная внизу, под ключ",
+  "offer": {
+   "options": {
+    "scope": "turnkey",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 2100,
+      "height_mm": 2300,
+      "product": "window",
+      "quantity": 1,
+      "layout": {
+       "split": "rows",
+       "sections": [
+        {
+         "size_mm": 700,
+         "cells": [
+          {
+           "size_mm": 2100,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 1600,
+         "cells": [
+          {
+           "size_mm": 810,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 480,
+           "opening": "tilt_turn",
+           "hinge": "left",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 810,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        }
+       ]
+      },
+      "shape": {
+       "kind": "triangle",
+       "points": [
+        [
+         1050,
+         0
+        ],
+        [
+         2100,
+         2300
+        ],
+        [
+         0,
+         2300
+        ]
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    559103
+   ],
+   "totals": [
+    559103
+   ],
+   "subtotal": 559103,
+   "discount": 0,
+   "total": 559103,
+   "vat_included": 77118,
+   "bars": {
+    "WDT.77.F0002": 2,
+    "WDT.77.M0002": 1,
+    "WDT.77.V0018": 1,
+    "WDT.67.G0003": 3
+   },
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Трапеция 2700/1500×1450 (фото 3), материалы, наценка за сложность выключена",
+  "offer": {
+   "options": {
+    "scope": "materials",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 2700,
+      "height_mm": 1450,
+      "product": "window",
+      "quantity": 1,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 600,
+         "cells": [
+          {
+           "size_mm": 1450,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 750,
+         "cells": [
+          {
+           "size_mm": 1450,
+           "opening": "turn",
+           "hinge": "left",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 750,
+         "cells": [
+          {
+           "size_mm": 1450,
+           "opening": "tilt_turn",
+           "hinge": "right",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 600,
+         "cells": [
+          {
+           "size_mm": 1450,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        }
+       ]
+      },
+      "shape": {
+       "kind": "trapezoid",
+       "points": [
+        [
+         0,
+         0
+        ],
+        [
+         2700,
+         0
+        ],
+        [
+         2100,
+         1450
+        ],
+        [
+         600,
+         1450
+        ]
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false,
+      "complexity_off": true
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    346175
+   ],
+   "totals": [
+    346175
+   ],
+   "subtotal": 346175,
+   "discount": 0,
+   "total": 346175,
+   "vat_included": 47748,
+   "bars": {
+    "WDT.77.F0002": 2,
+    "WDT.77.M0002": 1,
+    "WDT.77.V0018": 2,
+    "WDT.67.G0003": 3
+   },
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Витраж BKF 50 5300×3500 (фото 5): стойки S0006, ригели R0006",
+  "offer": {
+   "options": {
+    "scope": "materials",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 5300,
+      "height_mm": 3500,
+      "product": "facade",
+      "quantity": 1,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 1000,
+         "cells": [
+          {
+           "size_mm": 1200,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 2300,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 950,
+         "cells": [
+          {
+           "size_mm": 1200,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 1300,
+           "opening": "top_hung",
+           "hinge": "top",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 1000,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 1090,
+         "cells": [
+          {
+           "size_mm": 1200,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 2300,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 1060,
+         "cells": [
+          {
+           "size_mm": 1200,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 1300,
+           "opening": "top_hung",
+           "hinge": "top",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 1000,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 1200,
+         "cells": [
+          {
+           "size_mm": 1200,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          },
+          {
+           "size_mm": 2300,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkf50",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    922738
+   ],
+   "totals": [
+    922738
+   ],
+   "subtotal": 922738,
+   "discount": 0,
+   "total": 922738,
+   "vat_included": 127274,
+   "bars": {
+    "FST.50.S0006": 6,
+    "FST.50.R0006": 3,
+    "FST.50.PP001": 8,
+    "FST.50.CP002": 6,
+    "FST.50.CP001": 3,
+    "FWT.50.F0001": 2,
+    "FWT.50.V0001": 2
+   },
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Витражи 4200 (S0007/R0007) и 4800 мм (нестандарт по высоте)",
+  "offer": {
+   "options": {
+    "scope": "materials",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 2000,
+      "height_mm": 4200,
+      "product": "facade",
+      "quantity": 1,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 1000,
+         "cells": [
+          {
+           "size_mm": 4200,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 1000,
+         "cells": [
+          {
+           "size_mm": 4200,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkf50",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    },
+    {
+     "spec": {
+      "width_mm": 2000,
+      "height_mm": 4800,
+      "product": "facade",
+      "quantity": 1,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 1000,
+         "cells": [
+          {
+           "size_mm": 4800,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 1000,
+         "cells": [
+          {
+           "size_mm": 4800,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkf50",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    310855,
+    343836
+   ],
+   "totals": [
+    310855,
+    343836
+   ],
+   "subtotal": 654691,
+   "discount": 0,
+   "total": 654691,
+   "vat_included": 90302,
+   "bars": {
+    "FST.50.S0007": 6,
+    "FST.50.R0007": 2,
+    "FST.50.PP001": 7,
+    "FST.50.CP002": 6,
+    "FST.50.CP001": 2
+   },
+   "warnings": [
+    [],
+    [
+     "height_over"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "Окно 1400×1500 двухстворчатое со штульпом, активная правая, под ключ",
+  "offer": {
+   "options": {
+    "scope": "turnkey",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 1400,
+      "height_mm": 1500,
+      "product": "window",
+      "quantity": 1,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 1400,
+         "cells": [
+          {
+           "size_mm": 1500,
+           "opening": "tilt_turn",
+           "hinge": "left",
+           "inward": true,
+           "door": false,
+           "leaves": 2,
+           "joint": "shtulp",
+           "active": "right"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    467114
+   ],
+   "totals": [
+    467114
+   ],
+   "subtotal": 467114,
+   "discount": 0,
+   "total": 467114,
+   "vat_included": 64430,
+   "bars": {
+    "WDT.77.F0002": 1,
+    "WDT.77.V0018": 2,
+    "WDT.77.A0001": 1,
+    "WDT.67.G0003": 2
+   },
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Дверь 1800×2400 с фрамугой, двухстворчатая с импостом, внутрь",
+  "offer": {
+   "options": {
+    "scope": "materials",
+    "cutting": false,
+    "gasket_round": false,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 1800,
+      "height_mm": 2400,
+      "product": "door",
+      "quantity": 1,
+      "layout": {
+       "split": "rows",
+       "sections": [
+        {
+         "size_mm": 400,
+         "cells": [
+          {
+           "size_mm": 1800,
+           "opening": "tilt",
+           "hinge": "bottom",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 2000,
+         "cells": [
+          {
+           "size_mm": 1800,
+           "opening": "turn",
+           "hinge": "left",
+           "inward": true,
+           "door": true,
+           "leaves": 2,
+           "joint": "impost",
+           "active": "left"
+          }
+         ]
+        }
+       ]
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    308383
+   ],
+   "totals": [
+    308383
+   ],
+   "subtotal": 308383,
+   "discount": 0,
+   "total": 308383,
+   "vat_included": 42536,
+   "bars": {},
+   "warnings": [
+    [
+     "sash_big"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "Арочная дверь 1000×2400, арка 500, наружу, под ключ",
+  "offer": {
+   "options": {
+    "scope": "turnkey",
+    "cutting": true,
+    "gasket_round": true,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 1000,
+      "height_mm": 2400,
+      "product": "door",
+      "quantity": 1,
+      "layout": {
+       "split": "rows",
+       "sections": [
+        {
+         "size_mm": 500,
+         "cells": [
+          {
+           "size_mm": 1000,
+           "opening": "fixed",
+           "hinge": "none",
+           "inward": true,
+           "door": false
+          }
+         ]
+        },
+        {
+         "size_mm": 1900,
+         "cells": [
+          {
+           "size_mm": 1000,
+           "opening": "turn",
+           "hinge": "left",
+           "inward": false,
+           "door": true
+          }
+         ]
+        }
+       ]
+      },
+      "shape": {
+       "kind": "arch",
+       "rise_mm": 500
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral7024",
+      "color_inside_id": "",
+      "installation": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    533800
+   ],
+   "totals": [
+    533800
+   ],
+   "subtotal": 533800,
+   "discount": 0,
+   "total": 533800,
+   "vat_included": 73628,
+   "bars": {
+    "WDT.77.F0004": 1,
+    "WDT.77.M0002": 1,
+    "WDT.77.V0007": 1,
+    "WDT.77.P0003": 1,
+    "WDT.67.G0003": 2
+   },
+   "warnings": [
+    []
+   ]
+  }
+ },
+ {
+  "name": "Полукруглая арка 1200×1600: вся створка поворотная (фигурная створка), без раскроя",
+  "offer": {
+   "options": {
+    "scope": "materials",
+    "cutting": false,
+    "gasket_round": false,
+    "discount_percent": 0
+   },
+   "items": [
+    {
+     "spec": {
+      "width_mm": 1200,
+      "height_mm": 1600,
+      "product": "window",
+      "quantity": 2,
+      "layout": {
+       "split": "columns",
+       "sections": [
+        {
+         "size_mm": 1200,
+         "cells": [
+          {
+           "size_mm": 1600,
+           "opening": "turn",
+           "hinge": "left",
+           "inward": true,
+           "door": false
+          }
+         ]
+        }
+       ]
+      },
+      "shape": {
+       "kind": "arch",
+       "rise_mm": 600
+      }
+     },
+     "selection": {
+      "system_id": "bkt77",
+      "fill_mm": 32,
+      "color_id": "ral9016",
+      "color_inside_id": "",
+      "installation": false,
+      "bending_off": true
+     }
+    }
+   ]
+  },
+  "expected": {
+   "unit_totals": [
+    130448
+   ],
+   "totals": [
+    260896
+   ],
+   "subtotal": 260896,
+   "discount": 0,
+   "total": 260896,
+   "vat_included": 35986,
+   "bars": {},
+   "warnings": [
+    [
+     "shaped_sash"
+    ]
    ]
   }
  }

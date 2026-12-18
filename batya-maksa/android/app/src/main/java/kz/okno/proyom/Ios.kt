@@ -357,8 +357,11 @@ fun StepperRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> 
 }
 
 @Composable
-fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = RowBase {
-    Text(label, color = pal().text, fontSize = 17.sp, modifier = Modifier.weight(1f))
+fun ToggleRow(label: String, checked: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) = RowBase {
+    Column(Modifier.weight(1f)) {
+        Text(label, color = pal().text, fontSize = 17.sp)
+        if (sub != null) Text(sub, color = pal().secondary, fontSize = 12.sp, lineHeight = 15.sp)
+    }
     Switch(
         checked = checked, onCheckedChange = onChange,
         colors = SwitchDefaults.colors(

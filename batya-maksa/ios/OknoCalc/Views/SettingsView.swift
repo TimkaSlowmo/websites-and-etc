@@ -57,13 +57,19 @@ struct SettingsView: View {
             } header: { Text("Коэффициенты расчёта") }
 
             Section {
+                percent("Наценка за сложность", c.complexity) { v in store.update { $0.complexityPercent = v } }
+                money("Услуга гиба, за м дуги", c.bending) { v in store.update { $0.bendingPerM = v } }
+            } header: { Text("Фигурные изделия") }
+            footer: { Text("Арка, треугольник, трапеция и другие формы: наценка к стоимости изделия. Арка — плюс гиб профиля за метр дуги. У каждого изделия их можно выключить.") }
+
+            Section {
                 ForEach(Array(c.glass.enumerated()), id: \.element.fillMm) { i, g in
                     money(g.name, g.pricePerM2, suffix: "/м²") { v in store.update { $0.glass[i].pricePerM2 = v } }
                 }
             } header: { Text("Стеклопакеты") }
             footer: { Text("Стеклопакетов нет в прайсе профилей — укажите цены поставщика.") }
 
-            Section("Фурнитура (за створку)") {
+            Section("Фурнитура (за комплект)") {
                 ForEach(Array(c.hardware.enumerated()), id: \.element.opening) { i, h in
                     money(h.name, h.price) { v in store.update { $0.hardware[i].price = v } }
                 }

@@ -6,9 +6,11 @@ struct SchemeDimension: Identifiable, Equatable {
     var kind: Kind
     var section = 0
     var index = 0
+    /// Ячейка (для .cell): путь [секция, ячейка, часть, …]
+    var path: [Int] = []
     var value: Int
     var title: String
-    var id: String { "\(kind)-\(section)-\(index)" }
+    var id: String { "\(kind)-\(section)-\(index)-" + path.map(String.init).joined(separator: ".") }
 }
 
 /// Схема изделия по сетке: рама цвета профиля, импосты, символы открывания (вершина — сторона ручки),
@@ -106,21 +108,51 @@ struct SchemeView: View {
         return r.insetBy(dx: min(0, (r.width - 44) / 2), dy: min(0, (r.height - 32) / 2))
     }
 
-    /// Подписи ячеек «ширина×высота»; в секции из нескольких ячеек размер можно менять.
+    /// Подписи ячеек «ширина×высота»; если у ячейки есть соседи по делению, размер можно менять.
     private func cellLabels(_ box: CGRect, _ k: CGFloat) -> [(r: CellRect, rect: CGRect, text: String, dim: SchemeDimension?)] {
-        spec.cellRects.map { r in
+        let poly = Outline.polygon(spec)
+        return spec.cellRects.compactMap { r -> (r: CellRect, rect: CGRect, text: String, dim: SchemeDimension?)? in
             let cr = rect(r, box, k)
             let text = "\(Int(r.w))×\(Int(r.h))"
             let fs = max(8, min(12, cr.width / 7))
             let w = CGFloat(text.count) * fs * 0.62 + 8, h = fs + 6
             let profile = max(4, min(14, box.width / 28))
             let rr = CGRect(x: cr.midX - w / 2, y: cr.maxY - profile - h - 4, width: w, height: h)
-            let many = spec.layout.sections[r.section].cells.count > 1
-            let cols = spec.layout.split == .columns
-            let d = many ? SchemeDimension(kind: .cell, section: r.section, index: r.index, value: r.cell.sizeMm,
-                                           title: "\(spec.layout.split.sectionName) \(r.section + 1), ячейка \(r.index + 1) — \(cols ? "высота" : "ширина")") : nil
+            // Ячейка за контуром фигуры — без подписи
+            if let poly, !Outline.contains(poly, x: Double((rr.midX - box.minX) / k), y: Double((rr.midY - box.minY) / k)) { return nil }
+            let many = spec.siblings(of: r.path).count > 1
+            let axis = spec.axis(depth: r.path.count)
+            let d = many ? SchemeDimension(kind: .cell, section: r.section, index: r.index, path: r.path, value: r.cell.sizeMm,
+                                           title: "Ячейка \(r.label) — \(axis == .y ? "высота" : "ширина")") : nil
             return (r, rr, text, d)
         }
+    }
+
+    /// Контур изделия на экране (nil — прямоугольник).
+    private func outlinePath(_ P: [PolyPoint], _ box: CGRect, _ k: CGFloat) -> Path {
+        var path = Path()
+        for (i, q) in P.enumerated() {
+            let pt = CGPoint(x: box.minX + CGFloat(q.x) * k, y: box.minY + CGFloat(q.y) * k)
+            if i == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// Створки ячейки: одна или две (пара со штульпом / с импостом). Пассивная створка пары — без ручки и без откидывания.
+    static func leaves(of cell: Cell, in cr: CGRect, profile: CGFloat) -> [(cell: Cell, rect: CGRect, role: String)] {
+        guard cell.isPair else { return [(cell, cr, "")] }
+        let gap = profile * (cell.joint == .impost ? 1.1 : 0.35)
+        let half = (cr.width - gap) / 2
+        var l = cell, r = cell
+        l.leaves = 1; r.leaves = 1
+        l.hinge = .left; r.hinge = .right
+        let leftActive = cell.active == .left
+        if cell.joint == .shtulp && cell.opening == .tilt_turn {
+            if leftActive { r.opening = .turn } else { l.opening = .turn }
+        }
+        return [(l, CGRect(x: cr.minX, y: cr.minY, width: half, height: cr.height), leftActive ? "акт." : "пас."),
+                (r, CGRect(x: cr.maxX - half, y: cr.minY, width: half, height: cr.height), leftActive ? "пас." : "акт.")]
     }
 
     private func draw(ctx: inout GraphicsContext, box: CGRect, k: CGFloat) {
@@ -128,29 +160,27 @@ struct SchemeView: View {
         let profile = max(4, min(14, box.width / 28))
         let glass = Color(red: 0.80, green: 0.90, blue: 0.97)
         let editable = onDimension != nil
+        let poly = Outline.polygon(spec)
 
-        // Рама
-        ctx.fill(Path(box), with: .color(frameColor))
+        // Рама: по контуру фигуры или прямоугольник
+        if let poly { ctx.fill(outlinePath(poly, box, k), with: .color(frameColor)) }
+        else { ctx.fill(Path(box), with: .color(frameColor)) }
+        // Стекло и створки — только внутри контура (за вычетом рамы)
+        var inner = ctx
+        if let poly {
+            let pin = Outline.inset(poly, Double(profile * 0.55 / k))
+            if !pin.isEmpty { inner.clip(to: outlinePath(pin, box, k)) }
+        }
         let labels = clean || thumb ? [] : cellLabels(box, k)
         for r in spec.cellRects {
             let cr = rect(r, box, k)
-            let opening = r.cell.opening != .fixed
-            let inner = cr.insetBy(dx: profile * (opening ? 1.0 : 0.55), dy: profile * (opening ? 1.0 : 0.55))
-            if opening {
-                // Створка: контур профиля створки внутри рамы
-                ctx.stroke(Path(cr.insetBy(dx: profile * 0.5, dy: profile * 0.5)), with: .color(.white.opacity(clean ? 0.22 : 0.35)), lineWidth: 1)
-            }
-            ctx.fill(Path(inner), with: .color(glass))
-            ctx.fill(Path(CGRect(x: inner.minX, y: inner.minY, width: inner.width * 0.35, height: inner.height)),
-                     with: .color(.white.opacity(0.18)))
-            if clean {
-                drawHandle(ctx: &ctx, cell: r.cell, in: inner, color: frameColor.opacity(0.9))
-            } else {
-                drawOpening(ctx: &ctx, cell: r.cell, in: inner)
-            }
-            if r.cell.door && !clean {
-                let hx = r.cell.hinge == .right ? inner.minX + 6 : inner.maxX - 10
-                ctx.fill(Path(roundedRect: CGRect(x: hx, y: inner.midY - 14, width: 4, height: 28), cornerRadius: 2), with: .color(frameColor))
+            for leaf in Self.leaves(of: r.cell, in: cr, profile: profile) {
+                drawLeaf(ctx: &inner, cell: leaf.cell, cr: leaf.rect, profile: profile, frameColor: frameColor, glass: glass,
+                         passive: leaf.role == "пас.")
+                if !leaf.role.isEmpty && !clean && !thumb && leaf.rect.width > 34 {
+                    let t = inner.resolve(Text(leaf.role).font(.system(size: 9, weight: .semibold)).foregroundColor(Theme.deep.opacity(0.75)))
+                    inner.draw(t, at: CGPoint(x: leaf.rect.midX, y: leaf.rect.minY + profile + 8), anchor: .center)
+                }
             }
             if r.id == selected && !clean {
                 ctx.stroke(Path(cr.insetBy(dx: 1.5, dy: 1.5)), with: .color(Theme.accent), lineWidth: 3)
@@ -170,6 +200,29 @@ struct SchemeView: View {
         }
         for d in dims(box, k) {
             drawDim(ctx: &ctx, d, editable: editable)
+        }
+    }
+
+    /// Одна створка или глухое стекло в прямоугольнике cr.
+    private func drawLeaf(ctx: inout GraphicsContext, cell: Cell, cr: CGRect, profile: CGFloat, frameColor: Color, glass: Color, passive: Bool) {
+        let opening = cell.opening != .fixed
+        let inner = cr.insetBy(dx: profile * (opening ? 1.0 : 0.55), dy: profile * (opening ? 1.0 : 0.55))
+        guard inner.width > 1, inner.height > 1 else { return }
+        if opening {
+            // Створка: контур профиля створки внутри рамы
+            ctx.stroke(Path(cr.insetBy(dx: profile * 0.5, dy: profile * 0.5)), with: .color(.white.opacity(clean ? 0.22 : 0.35)), lineWidth: 1)
+        }
+        ctx.fill(Path(inner), with: .color(glass))
+        ctx.fill(Path(CGRect(x: inner.minX, y: inner.minY, width: inner.width * 0.35, height: inner.height)),
+                 with: .color(.white.opacity(0.18)))
+        if clean {
+            if !passive { drawHandle(ctx: &ctx, cell: cell, in: inner, color: frameColor.opacity(0.9)) }
+        } else {
+            drawOpening(ctx: &ctx, cell: cell, in: inner)
+        }
+        if cell.door && !clean && !passive {
+            let hx = cell.hinge == .right ? inner.minX + 6 : inner.maxX - 10
+            ctx.fill(Path(roundedRect: CGRect(x: hx, y: inner.midY - 14, width: 4, height: 28), cornerRadius: 2), with: .color(frameColor))
         }
     }
 

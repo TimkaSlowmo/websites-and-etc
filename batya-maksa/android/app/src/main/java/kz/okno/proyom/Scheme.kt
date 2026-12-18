@@ -24,6 +24,24 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.max
 import kotlin.math.min
 
+/** Створка пары на схеме: ячейка-створка, её прямоугольник, подпись «акт.» / «пас.». */
+class LeafBox(val cell: Cell, val box: Box, val role: String)
+
+/** Створки ячейки: одна или две (пара со штульпом / с импостом). Пассивная створка — без ручки и без откидывания. */
+fun leavesOf(cell: Cell, cb: Box, profile: Float): List<LeafBox> {
+    if (!cell.isPair) return listOf(LeafBox(cell, cb, ""))
+    val gap = profile * (if (cell.joint == Joint.IMPOST) 1.1f else 0.35f)
+    val half = (cb.w - gap) / 2
+    val leftActive = cell.active == LeafSide.LEFT
+    var l = cell.copy(leaves = 1, hinge = Hinge.LEFT)
+    var r = cell.copy(leaves = 1, hinge = Hinge.RIGHT)
+    if (cell.joint == Joint.SHTULP && cell.opening == Opening.TILT_TURN) {
+        if (leftActive) r = r.copy(opening = Opening.TURN) else l = l.copy(opening = Opening.TURN)
+    }
+    return listOf(LeafBox(l, Box(cb.l, cb.t, cb.l + half, cb.b), if (leftActive) "акт." else "пас."),
+        LeafBox(r, Box(cb.r - half, cb.t, cb.r, cb.b), if (leftActive) "пас." else "акт."))
+}
+
 /** Прямоугольник в пикселях. */
 data class Box(val l: Float, val t: Float, val r: Float, val b: Float) {
     val w get() = r - l
@@ -120,7 +138,10 @@ class SchemeLayout(val spec: WindowSpec, width: Float, height: Float, val d: Flo
         return if (dm.vertical) Box(mx - across, my - along, mx + across, my + along) else Box(mx - along, my - across, mx + along, my + across)
     }
 
-    fun cellLabels(): List<CellLabel> = spec.cellRects.map { r ->
+    /** Контур фигуры (null — прямоугольник). */
+    val poly: List<PolyPoint>? = Outline.polygon(spec)
+
+    fun cellLabels(): List<CellLabel> = spec.cellRects.mapNotNull { r ->
         val cb = cellBox(r)
         val g = glassBox(r)
         val text = "${r.w.toInt()}×${r.h.toInt()}"
@@ -128,11 +149,24 @@ class SchemeLayout(val spec: WindowSpec, width: Float, height: Float, val d: Flo
         val w = text.length * ts * 0.62f + 8 * d
         val h = ts + 6 * d
         val box = Box(g.cx - w / 2, g.b - h - 4 * d, g.cx + w / 2, g.b - 4 * d)
-        val many = spec.layout.sections[r.section].cells.size > 1
-        val cols = spec.layout.split == Split.COLUMNS
+        // Ячейка за контуром фигуры — без подписи
+        val pl = poly
+        if (pl != null && !Outline.contains(pl, ((box.cx - frame.l) / k).toDouble(), ((box.cy - frame.t) / k).toDouble())) return@mapNotNull null
+        val many = spec.siblings(r.path).size > 1
+        val vertical = spec.axis(r.path.size) == Axis.Y
         val dim = if (many) SchemeDimension(SchemeDimension.Kind.CELL, r.section, r.index, r.cell.sizeMm,
-            "${spec.layout.split.sectionName} ${r.section + 1}, ячейка ${r.index + 1} — ${if (cols) "высота" else "ширина"}") else null
+            "Ячейка ${r.label} — ${if (vertical) "высота" else "ширина"}", r.path) else null
         CellLabel(r, box, text, ts, dim)
+    }
+
+    /** Путь контура на экране. */
+    fun outlinePath(points: List<PolyPoint>): android.graphics.Path = android.graphics.Path().apply {
+        points.forEachIndexed { i, q ->
+            val x = frame.l + (q.x * k).toFloat()
+            val y = frame.t + (q.y * k).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
     }
 
     /** Что под пальцем: размер (если можно менять). */
@@ -158,55 +192,32 @@ fun drawScheme(canvas: android.graphics.Canvas, spec: WindowSpec, frameHex: Stri
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
     val frameColor = parseHex(frameHex)
     p.color = frameColor
-    canvas.drawRect(L.frame.l, L.frame.t, L.frame.r, L.frame.b, p)
+    // Рама: по контуру фигуры или прямоугольник
+    val poly = L.poly
+    if (poly != null) canvas.drawPath(L.outlinePath(poly), p)
+    else canvas.drawRect(L.frame.l, L.frame.t, L.frame.r, L.frame.b, p)
     val accent = Accent.toArgb()
+    // Стекло и створки — только внутри контура (за вычетом рамы)
+    canvas.save()
+    if (poly != null) {
+        val pin = Outline.inset(poly, (L.profile * 0.55f / L.k).toDouble())
+        if (pin.isNotEmpty()) canvas.clipPath(L.outlinePath(pin))
+    }
+    val roleText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER; textSize = 9f * density; color = Deep.copy(alpha = 0.75f).toArgb()
+    }
     for (r in spec.cellRects) {
-        val cb = L.cellBox(r)
-        val g = L.glassBox(r)
-        p.style = Paint.Style.FILL
-        p.color = GlassColor.toArgb()
-        canvas.drawRect(g.l, g.t, g.r, g.b, p)
-        p.color = 0x2EFFFFFF
-        canvas.drawRect(g.l, g.t, g.l + g.w * 0.35f, g.b, p)
-        if (r.cell.opening != Opening.FIXED) {
-            // Контур створки
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = 1f * density
-            p.color = if (clean) 0x38FFFFFF else 0x59FFFFFF
-            val half = L.profile * 0.5f
-            canvas.drawRect(cb.l + half, cb.t + half, cb.r - half, cb.b - half, p)
-        }
-        if (clean) {
-            // Ручка — со стороны, противоположной петлям
-            if (r.cell.opening != Opening.FIXED) {
-                p.style = Paint.Style.FILL
-                p.color = frameColor
-                val l = max(10f, min(g.h, g.w) * 0.12f)
-                val t = max(2.5f, l * 0.22f)
-                when (r.cell.hinge) {
-                    Hinge.RIGHT -> canvas.drawRoundRect(g.l + t * 1.2f, g.cy - l / 2, g.l + t * 2.2f, g.cy + l / 2, t / 2, t / 2, p)
-                    Hinge.BOTTOM -> canvas.drawRoundRect(g.cx - l / 2, g.t + t * 1.2f, g.cx + l / 2, g.t + t * 2.2f, t / 2, t / 2, p)
-                    Hinge.TOP -> canvas.drawRoundRect(g.cx - l / 2, g.b - t * 2.2f, g.cx + l / 2, g.b - t * 1.2f, t / 2, t / 2, p)
-                    else -> canvas.drawRoundRect(g.r - t * 2.2f, g.cy - l / 2, g.r - t * 1.2f, g.cy + l / 2, t / 2, t / 2, p)
-                }
+        for (leaf in leavesOf(r.cell, L.cellBox(r), L.profile)) {
+            drawLeaf(canvas, p, L, leaf.cell, leaf.box, frameColor, density, clean, leaf.role == "пас.")
+            if (leaf.role.isNotEmpty() && !clean && !thumb && leaf.box.w > 34 * density) {
+                canvas.drawText(leaf.role, leaf.box.cx, leaf.box.t + L.profile + 8 * density + roleText.textSize / 3, roleText)
             }
-            continue
         }
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 1.6f * density
-        p.color = Deep.copy(alpha = 0.85f).toArgb()
-        p.pathEffect = if (r.cell.inward) null else android.graphics.DashPathEffect(floatArrayOf(6f * density, 5f * density), 0f)
-        for (line in L.openingLines(r.cell, g)) {
-            for (i in 0 until line.size - 1) canvas.drawLine(line[i].x, line[i].y, line[i + 1].x, line[i + 1].y, p)
-        }
-        p.pathEffect = null
-        if (r.cell.door) {
-            p.style = Paint.Style.FILL
-            p.color = frameColor
-            val hx = if (r.cell.hinge == Hinge.RIGHT) g.l + 6 * density else g.r - 10 * density
-            canvas.drawRoundRect(hx, g.cy - 14 * density, hx + 4 * density, g.cy + 14 * density, 2f, 2f, p)
-        }
-        if (r.id == selectedId) {
+    }
+    canvas.restore()
+    for (r in spec.cellRects) {
+        if (r.id == selectedId && !clean) {
+            val cb = L.cellBox(r)
             p.style = Paint.Style.STROKE
             p.strokeWidth = 3f * density
             p.color = accent
@@ -267,6 +278,58 @@ fun drawScheme(canvas: android.graphics.Canvas, spec: WindowSpec, frameHex: Stri
         }
         canvas.drawText(dm.text, 0f, dimText.textSize / 3, dimText)
         canvas.restore()
+    }
+}
+
+/** Одна створка или глухое стекло в прямоугольнике cb. */
+private fun drawLeaf(canvas: android.graphics.Canvas, p: Paint, L: SchemeLayout, cell: Cell, cb: Box, frameColor: Int, density: Float,
+                     clean: Boolean, passive: Boolean) {
+    val opening = cell.opening != Opening.FIXED
+    val g = cb.inset(L.profile * if (opening) 1f else 0.55f)
+    if (g.w <= 1 || g.h <= 1) return
+    p.style = Paint.Style.FILL
+    p.pathEffect = null
+    p.color = GlassColor.toArgb()
+    canvas.drawRect(g.l, g.t, g.r, g.b, p)
+    p.color = 0x2EFFFFFF
+    canvas.drawRect(g.l, g.t, g.l + g.w * 0.35f, g.b, p)
+    if (opening) {
+        // Контур створки
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1f * density
+        p.color = if (clean) 0x38FFFFFF else 0x59FFFFFF
+        val half = L.profile * 0.5f
+        canvas.drawRect(cb.l + half, cb.t + half, cb.r - half, cb.b - half, p)
+    }
+    if (clean) {
+        // Ручка — со стороны, противоположной петлям (у пассивной створки ручки нет)
+        if (opening && !passive) {
+            p.style = Paint.Style.FILL
+            p.color = frameColor
+            val l = max(10f, min(g.h, g.w) * 0.12f)
+            val t = max(2.5f, l * 0.22f)
+            when (cell.hinge) {
+                Hinge.RIGHT -> canvas.drawRoundRect(g.l + t * 1.2f, g.cy - l / 2, g.l + t * 2.2f, g.cy + l / 2, t / 2, t / 2, p)
+                Hinge.BOTTOM -> canvas.drawRoundRect(g.cx - l / 2, g.t + t * 1.2f, g.cx + l / 2, g.t + t * 2.2f, t / 2, t / 2, p)
+                Hinge.TOP -> canvas.drawRoundRect(g.cx - l / 2, g.b - t * 2.2f, g.cx + l / 2, g.b - t * 1.2f, t / 2, t / 2, p)
+                else -> canvas.drawRoundRect(g.r - t * 2.2f, g.cy - l / 2, g.r - t * 1.2f, g.cy + l / 2, t / 2, t / 2, p)
+            }
+        }
+        return
+    }
+    p.style = Paint.Style.STROKE
+    p.strokeWidth = 1.6f * density
+    p.color = Deep.copy(alpha = 0.85f).toArgb()
+    p.pathEffect = if (cell.inward) null else android.graphics.DashPathEffect(floatArrayOf(6f * density, 5f * density), 0f)
+    for (line in L.openingLines(cell, g)) {
+        for (i in 0 until line.size - 1) canvas.drawLine(line[i].x, line[i].y, line[i + 1].x, line[i + 1].y, p)
+    }
+    p.pathEffect = null
+    if (cell.door && !passive) {
+        p.style = Paint.Style.FILL
+        p.color = frameColor
+        val hx = if (cell.hinge == Hinge.RIGHT) g.l + 6 * density else g.r - 10 * density
+        canvas.drawRoundRect(hx, g.cy - 14 * density, hx + 4 * density, g.cy + 14 * density, 2f, 2f, p)
     }
 }
 

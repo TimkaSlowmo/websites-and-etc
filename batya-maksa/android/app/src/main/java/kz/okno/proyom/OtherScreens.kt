@@ -299,10 +299,14 @@ fun SettingsScreen(vm: AppViewModel) {
             Sep(); RateRow("Монтаж, минимум", c.installMin, "₸") { set("install_min", it) }
             Sep(); RateRow("Двухцветное исполнение", c.twoColorPercent, "%") { set("two_color_percent", it) }
         }
+        Group("Фигурные изделия", footer = "Арка, треугольник, трапеция и другие формы: наценка к стоимости изделия. Арка — плюс гиб профиля за метр дуги. У каждого изделия их можно выключить.") {
+            RateRow("Наценка за сложность", c.complexityPercent, "%") { set("complexity_percent", it) }
+            Sep(); RateRow("Услуга гиба, за м дуги", c.bendingPerM, "₸") { set("bending_per_m", it) }
+        }
         Group("Стеклопакеты", footer = "Стеклопакетов нет в прайсе профилей — укажите цены поставщика.") {
             c.glass.forEachIndexed { i, g -> if (i > 0) Sep(); RateRow(g.name, g.pricePerM2, "₸/м²") { setIn("glass", i, "price_per_m2", it) } }
         }
-        Group("Фурнитура (за створку)") {
+        Group("Фурнитура (за комплект)") {
             c.hardware.forEachIndexed { i, h -> if (i > 0) Sep(); RateRow(h.name, h.price, "₸") { setIn("hardware", i, "price", it) } }
         }
         Group("Надбавка за цвет к профилям") {

@@ -19,6 +19,12 @@ struct FillCode: Codable, Hashable {
     var code: String
 }
 
+/// Артикул по высоте изделия: до max мм включительно.
+struct HeightCode: Codable, Hashable {
+    var max: Int
+    var code: String
+}
+
 struct BarLength: Codable, Hashable {
     var prefix: String
     var mm: Double
@@ -38,8 +44,11 @@ struct Rule: Codable, Hashable {
     var base: String
     var qty: Double
     var profile: Bool
+    /// Изделие «Дверь»: артикул для двери наружу (doorCode) и внутрь (doorCodeIn)
     var doorCode: String?
+    var doorCodeIn: String?
     var byFill: [FillCode]?
+    var byHeight: [HeightCode]?
     var plus: [RulePlus]?
 }
 
@@ -98,7 +107,7 @@ struct GlassItem: Codable, Hashable, Identifiable {
 }
 
 struct HardwareItem: Codable, Hashable, Identifiable {
-    var opening: String   // tilt_turn | turn | tilt | top_hung | slide | door
+    var opening: String   // tilt_turn | turn | tilt | top_hung | slide | door | door_double
     var name: String
     var price: Double
     var id: String { opening }
@@ -123,6 +132,8 @@ struct ColorItem: Codable, Hashable, Identifiable {
 /// Каталог и цены компании (catalog.json, собирается tools/build_catalog.py из прайса).
 struct Catalog: Codable, Equatable {
     var version: Int
+    /// Ревизия правил расчёта: новее встроенная — правки цен переносятся на неё
+    var revision: Int? = nil
     var name: String
     var currency: String
     var vatPercent: Double
@@ -132,6 +143,9 @@ struct Catalog: Codable, Equatable {
     var installPerM2: Double
     var installMin: Double
     var twoColorPercent: Double
+    /// Фигурное изделие: наценка за сложность, %, и услуга гиба арки, за метр дуги
+    var complexityPercent: Double? = nil
+    var bendingPerM: Double? = nil
     var barDefaultMm: Double? = nil
     var barLengths: [BarLength]? = nil
     var sawKerfMm: Double? = nil
@@ -148,13 +162,14 @@ struct Catalog: Codable, Equatable {
     private var _index: [String: Article]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case version, name, currency, vatPercent, markupPercent, wastePercent, laborPerM2, installPerM2, installMin
-        case twoColorPercent, colorGroups, glass, hardware, colors, systems, articles
+        case version, revision, name, currency, vatPercent, markupPercent, wastePercent, laborPerM2, installPerM2, installMin
+        case twoColorPercent, complexityPercent, bendingPerM, colorGroups, glass, hardware, colors, systems, articles
         case barDefaultMm, barLengths, sawKerfMm, barTrimMm, gasketStepM, offerValidDays
     }
 
     static func == (a: Catalog, b: Catalog) -> Bool {
-        a.version == b.version && a.name == b.name && a.currency == b.currency && a.vatPercent == b.vatPercent
+        a.version == b.version && a.revision == b.revision && a.complexityPercent == b.complexityPercent && a.bendingPerM == b.bendingPerM
+            && a.name == b.name && a.currency == b.currency && a.vatPercent == b.vatPercent
             && a.markupPercent == b.markupPercent && a.wastePercent == b.wastePercent && a.laborPerM2 == b.laborPerM2
             && a.installPerM2 == b.installPerM2 && a.installMin == b.installMin && a.twoColorPercent == b.twoColorPercent
             && a.barDefaultMm == b.barDefaultMm && a.barLengths == b.barLengths && a.sawKerfMm == b.sawKerfMm && a.barTrimMm == b.barTrimMm
@@ -179,6 +194,8 @@ struct Catalog: Codable, Equatable {
     var trim: Double { barTrimMm ?? 20 }
     var gasketStep: Double { gasketStepM ?? 20 }
     var validDays: Int { offerValidDays ?? 5 }
+    var complexity: Double { complexityPercent ?? 0 }
+    var bending: Double { bendingPerM ?? 0 }
 
     /// Стеклопакет под заполнение: ближайший не тоньше, иначе самый толстый.
     func glassItem(for fill: Int) -> GlassItem? {
