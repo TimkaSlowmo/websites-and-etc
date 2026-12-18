@@ -230,3 +230,104 @@ test("дверь 1000×2000 с фрамугой 700: «700 + 2000 = 2700» пе�
   assert.equal(r.layout.sections[0].cells[0].opening, "tilt");
   assert.equal(r.layout.sections[1].cells[0].opening, "fixed");
 });
+
+// ---------- 0.10: формы, двухстворчатые, части ячеек, второй проход, фото по чертежу ----------
+import { normalizeShape, isComplex, chooseRefined, buildDrawingPrompt, describeLayout } from "../src/index.js";
+
+test("фото 1: арка 1400×2600, дуга 500, часть ячейки поперёк (створка над глухой)", () => {
+  const s = normalizeSpec({
+    numbers: ["1400", "2600", "500", "1500", "600"], width_mm: 1400, height_mm: 2600, product: "window",
+    shape: { kind: "arch", rise_mm: 500 },
+    layout: { split: "rows", sections: [
+      { size_mm: 500, cells: [{ size_mm: 1400, opening: "fixed" }] },
+      { size_mm: 2100, cells: [{ size_mm: 700, opening: "fixed" }, { size_mm: 700, opening: "fixed", parts: [{ size_mm: 1500, opening: "tilt_turn", hinge: "right" }, { size_mm: 600, opening: "fixed" }] }] },
+    ] },
+  });
+  assert.deepStrictEqual(s.shape, { kind: "arch", rise_mm: 500 });
+  const c = s.layout.sections[1].cells[1];
+  assert.strictEqual(c.opening, "fixed");
+  assert.deepStrictEqual(c.parts.map((x) => [x.size_mm, x.opening, x.hinge]), [[1500, "tilt_turn", "right"], [600, "fixed", "none"]]);
+  assert.deepStrictEqual(cellRects(s).map((r) => [r.x, r.y, r.w, r.h]), [[0, 0, 1400, 500], [0, 500, 700, 2100], [700, 500, 700, 1500], [700, 2000, 700, 600]]);
+  assert.strictEqual(s.sashes.length, 4);
+  assert.ok(isComplex({ ...s, confidence: 0.9 }));
+});
+
+test("фото 4: двухстворчатая дверь со штульпом, пассивная слева, наружу", () => {
+  const s = normalizeSpec({
+    numbers: ["1600", "2200"], width_mm: 1600, height_mm: 2200, product: "door", inward: false,
+    layout: { split: "columns", sections: [{ size_mm: 1600, cells: [{ size_mm: 2200, opening: "turn", hinge: "left", door: true, leaves: 2, joint: "shtulp", active: "right" }] }] },
+  });
+  const c = s.layout.sections[0].cells[0];
+  assert.deepStrictEqual([c.leaves, c.joint, c.active, c.door, c.inward], [2, "shtulp", "right", true, false]);
+  // Пара только у поворотных створок
+  const t = normalizeSpec({ width_mm: 1000, height_mm: 1000, layout: { split: "columns", sections: [{ size_mm: 1000, cells: [{ opening: "tilt", leaves: 2 }] }] } });
+  assert.strictEqual(t.layout.sections[0].cells[0].leaves, undefined);
+  const text = describeLayout(s).parts.join(" ");
+  assert.match(text, /double door with two leaves/);
+  assert.strictEqual(describeLayout(s).panes, 2);
+});
+
+test("формы: треугольник, трапеция, скос, многоугольник, метры", () => {
+  assert.deepStrictEqual(normalizeShape({ kind: "triangle", apex_mm: 1050 }, 2100, 2300), { kind: "triangle", points: [[1050, 0], [2100, 2300], [0, 2300]] });
+  assert.deepStrictEqual(normalizeShape({ kind: "trapezoid", top_mm: 2700, bottom_mm: 1500 }, 2700, 1450).points, [[0, 0], [2700, 0], [2100, 1450], [600, 1450]]);
+  assert.deepStrictEqual(normalizeShape({ kind: "slope", left_mm: 1000, right_mm: 1500 }, 2000, 1500).points, [[0, 500], [2000, 0], [2000, 1500], [0, 1500]]);
+  assert.strictEqual(normalizeShape({ kind: "polygon", points: [[0, 0], [1, 2]] }, 1000, 1000), null);
+  assert.strictEqual(normalizeShape({ kind: "rect" }, 1000, 1000), null);
+  assert.strictEqual(normalizeShape({ kind: "arch", rise_mm: 0.5 }, 1400, 2600).rise_mm, 500);
+  assert.strictEqual(normalizeShape({ kind: "arch", rise_mm: 2000 }, 1400, 2600).rise_mm, 700);
+});
+
+test("второй проход: исправленная схема берётся, если объясняет больше размеров", () => {
+  const written = ["1400", "2600", "500", "700", "1500", "600"];
+  const base = normalizeSpec({ numbers: written, width_mm: 1400, height_mm: 2600, layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ opening: "fixed" }] }, { size_mm: 2100, cells: [{ opening: "fixed" }] }] } });
+  const ref = normalizeSpec({ numbers: written, width_mm: 1400, height_mm: 2600, shape: { kind: "arch", rise_mm: 500 },
+    layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ size_mm: 1400, opening: "fixed" }] }, { size_mm: 2100, cells: [{ size_mm: 700, opening: "fixed" }, { size_mm: 700, opening: "fixed", parts: [{ size_mm: 1500, opening: "tilt_turn" }, { size_mm: 600 }] }] }] } });
+  const got = chooseRefined({ ...base, info: [{ label: "Система", value: "BKT 77" }] }, ref, written);
+  assert.strictEqual(got.refined, true);
+  assert.strictEqual(got.shape.kind, "arch");
+  assert.ok(got.info.some((x) => x.label === "Система"));
+  // Хуже — остаётся первый
+  const worse = normalizeSpec({ numbers: written, width_mm: 1400, height_mm: 2600, layout: { split: "columns", sections: [{ size_mm: 1400, cells: [{ opening: "fixed" }] }] } });
+  assert.strictEqual(chooseRefined(ref, worse, written).refined, undefined);
+});
+
+test("render: фото чертежа — образец 0, схема — образец 1", async () => {
+  const { default: worker } = await import("../src/index.js");
+  let sent = null;
+  const env = { AI: { run: async (model, input) => {
+    const form = await new Response(input.multipart.body, { headers: { "content-type": input.multipart.contentType } }).formData();
+    sent = { model, keys: [...form.keys()], prompt: form.get("prompt") };
+    return { image: "AAAA" };
+  } } };
+  const spec = normalizeSpec({ width_mm: 1600, height_mm: 2200, product: "door", layout: { split: "columns", sections: [{ size_mm: 1600, cells: [{ opening: "turn", door: true, leaves: 2 }] }] } });
+  const img = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");
+  const res = await worker.fetch(new Request("https://x/render", { method: "POST", body: JSON.stringify({ spec, scheme: img, drawing: img, style: "studio" }) }), env);
+  const out = await res.json();
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(out.drawing, true);
+  assert.deepStrictEqual(sent.keys.filter((k) => k.startsWith("input_image")), ["input_image_0", "input_image_1"]);
+  assert.match(sent.prompt, /Image 0 is a photo of a hand-drawn sketch/);
+  assert.match(sent.prompt, /NOT bars/);
+  assert.match(buildDrawingPrompt(spec, "facade", false), /^Image 0/);
+});
+
+test("analyze: сложное изделие — второй проход проверяет схему", async () => {
+  const { default: worker } = await import("../src/index.js");
+  const calls = [];
+  const first = { numbers: ["1600", "2200"], width_mm: 1600, height_mm: 2200, product: "door",
+    layout: { split: "columns", sections: [{ size_mm: 800, cells: [{ opening: "turn", door: true }] }, { size_mm: 800, cells: [{ opening: "turn", door: true }] }] }, confidence: 0.7 };
+  const fixed = { numbers: ["1600", "2200"], width_mm: 1600, height_mm: 2200, product: "door",
+    layout: { split: "columns", sections: [{ size_mm: 1600, cells: [{ size_mm: 2200, opening: "turn", door: true, leaves: 2, joint: "shtulp", active: "right" }] }] }, confidence: 0.9 };
+  const env = { AI: { run: async (model, input) => {
+    const text = input.messages[1].content[0].text;
+    calls.push(text.startsWith("You are checking") ? "refine" : "read");
+    return { response: text.startsWith("You are checking") ? fixed : first };
+  } } };
+  const img = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");
+  const res = await worker.fetch(new Request("https://x/analyze", { method: "POST", body: JSON.stringify({ image: img }) }), env);
+  const out = await res.json();
+  assert.strictEqual(res.status, 200);
+  assert.ok(calls.includes("refine"));
+  assert.strictEqual(out.spec.layout.sections[0].cells[0].leaves, 2);
+  assert.strictEqual(out.spec.refined, true);
+});

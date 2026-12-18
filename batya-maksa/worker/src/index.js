@@ -1,7 +1,8 @@
 // Cloudflare Worker: ИИ-бэкенд приложения «Проём».
 // POST /analyze  {image: base64 jpeg}  -> {spec}
-// POST /render   {spec, scheme?, style?} -> {image: base64 jpeg|png}
-//   scheme — PNG чистой схемы окна (до 512 px): FLUX.2 рисует фото строго по ней (та же сетка и створки)
+// POST /render   {spec, scheme?, drawing?, style?} -> {image: base64 jpeg|png}
+//   drawing — фото чертежа (JPEG до 512 px): главный образец — форма, створки, двери как нарисовано;
+//   scheme — PNG чистой схемы (до 512 px): точная геометрия сетки и створок
 // Без токена: защита — лимит запросов с IP и ограничение размера изображения.
 
 // Первые две работают параллельно: Gemma 4 лучше читает надписи и символы, Mistral — сетку и размеры.
@@ -37,6 +38,8 @@ class AIError extends Error {
 export const PRODUCTS = ["window", "door", "balcony_block", "facade", "partition"];
 export const OPENINGS = ["fixed", "turn", "tilt", "tilt_turn", "top_hung", "slide"];
 export const HINGES = ["left", "right", "top", "bottom", "none"];
+export const SHAPES = ["rect", "arch", "triangle", "trapezoid", "slope", "polygon"];
+export const JOINTS = ["shtulp", "impost"];
 
 const CORS = {};
 const json = (data, status = 200) =>
@@ -61,7 +64,7 @@ export default {
     try {
       if (path === "/analyze" && Array.isArray(body.debug_models)) return json(await analyzeDebug(env, body.image, body.debug_models, body.debug_schema !== false, body.debug_extra));
       if (path === "/analyze") return json({ spec: await analyze(env, body.image) });
-      if (path === "/render") return json(await render(env, body.spec, body.scheme, body.style, body.debug_model));
+      if (path === "/render") return json(await render(env, body.spec, body.scheme, body.style, body.debug_model, body.drawing));
       return json({ error: "not_found" }, 404);
     } catch (e) {
       if (e instanceof AIError) return json({ error: e.code, message: e.message }, e.status);
@@ -73,15 +76,23 @@ export default {
 
 // ---------- /analyze ----------
 
-export const ANALYZE_PROMPT = `You are an estimator at an aluminium window and door factory. The photo shows a hand-drawn sketch of ONE product (window, door, balcony block, facade / stained-glass, partition) with dimensions in millimetres (sometimes centimetres or metres, e.g. "1,80" = 1.80 m), and often extra notes next to the drawing: profile system ("BKT 77", "BKF 50"), filling / glass unit thickness ("Заполнение 32"), colour ("RAL 7024"), opening scheme, quantity, checklists.
+export const ANALYZE_PROMPT = `You are an estimator at an aluminium window and door factory. The photo shows a hand-drawn sketch of ONE product (window, door, balcony block, facade / stained-glass, partition) with dimensions in millimetres (sometimes centimetres or metres, e.g. "1,80" = 1.80 m), and often extra notes next to the drawing: profile system ("BKT 77", "BKF 50"), filling / glass unit thickness ("Заполнение 32"), colour ("RAL 7024"), opening scheme, quantity, checklists. The product may be NOT rectangular (arch, triangle, trapezoid, sloped top, other polygon) and may contain many divisions, double doors and double windows — read it slowly and completely.
 
 Return ONLY a JSON object, no markdown:
 {
- "observations": string — FIRST describe in words what you see: the outer rectangle, every line that crosses the whole frame, every shorter line and which part it divides, every dimension and which edge it belongs to, every opening symbol (where its lines meet) and every note next to the drawing,
+ "observations": string — FIRST describe in words what you see: the outline (rectangle or arch / triangle / trapezoid / sloped / other), every line that crosses the whole frame, every shorter line and which part it divides, every dimension and which edge it belongs to, every opening symbol (where its lines meet), every pair of leaves ("актив."/"пассив."), and every note next to the drawing,
  "numbers": [string]  — then copy every number written on the sheet exactly as written, digit by digit,
- "width_mm": number   — overall width,
- "height_mm": number  — overall height,
+ "width_mm": number   — overall width (of the bounding box),
+ "height_mm": number  — overall height (of the bounding box, to the top of the arch / apex),
  "product": one of ${JSON.stringify(PRODUCTS)},
+ "shape": {
+   "kind": one of ${JSON.stringify(SHAPES)} — "rect" for an ordinary rectangle,
+   "rise_mm": arch only — height of the curved top part (from where the straight sides end to the top of the curve),
+   "apex_mm": triangle only — distance of the top apex from the left edge,
+   "top_mm", "bottom_mm": trapezoid only — width of the top edge and of the bottom edge (both horizontal),
+   "left_mm", "right_mm": slope only — height of the left side and of the right side (the top edge is slanted),
+   "points": polygon only — corners [[x, y], …] clockwise from the top-left, in mm from the top-left corner of the bounding box (x to the right, y down)
+ },
  "layout": {
    "split": "columns" if the frame is first divided by vertical lines running the FULL height into sections left→right; "rows" if first divided by horizontal lines running the FULL width into sections top→bottom,
    "sections": [ {
@@ -90,7 +101,12 @@ Return ONLY a JSON object, no markdown:
          "size_mm": cell height (columns: cells top→bottom) or width (rows: cells left→right),
          "opening": one of ${JSON.stringify(OPENINGS)},
          "hinge": one of ${JSON.stringify(HINGES)},
-         "door": true if this cell is a door leaf
+         "door": true if this cell is a door leaf,
+         "inward": false if this cell opens outward ("наружу", dashed opening lines), else true,
+         "leaves": 2 if TWO leaves (sashes) open side by side in this one cell — double door / French window; else 1,
+         "joint": two leaves only — "shtulp" if they meet without a fixed bar (a narrow double line between them), "impost" if a fixed bar separates them,
+         "active": two leaves only — "left" or "right": the leaf with the handle ("актив."); the other one is passive ("пассив."),
+         "parts": [ cells ] — ONLY if this cell itself is divided by a short line that runs ACROSS it (perpendicular to the cells), e.g. in "rows" the right part of a row split into an upper sash and a lower fixed panel; parts sizes run along the other direction and add up to the cell's extent; otherwise omit
       } ]
    } ]
  },
@@ -112,23 +128,62 @@ How to read the layout:
 - Two parallel lines drawn close together along an edge show the profile thickness or a dimension line — they are not a separate section.
 - Lines that cross the whole frame define the sections. A line that divides only ONE section (e.g. a short horizontal line inside the left column that does not continue into the right column) splits that section into cells. Example: 1200 wide, 2700 high, left column 800 split into 1700 (top) + 1000 (bottom), right column 400 not split → split "columns", sections [ {800, cells [1700, 1000]}, {400, cells [2700]} ].
 - Example: door 1000×2000 with a 700 transom on top → split "rows", sections [ {700, cells [1000]}, {1300, cells [1000 door]} ].
-- Dimension chains are written along the edges; section sizes must add up to the width (columns) or height (rows), and cell sizes must add up to the other dimension.
+- Example (cell divided across = parts): arched window 1400 wide, 2600 high, arch rise 500; a straight transom at the bottom of the arch; below it a vertical line splits the width 700 + 700; the right part has a tilt-and-turn sash 1500 high over a fixed panel 600 → shape {"kind":"arch","rise_mm":500}, split "rows", sections [ {500, cells [ {1400 fixed} ]}, {2100, cells [ {700 fixed}, {700, parts [ {1500 tilt_turn}, {600 fixed} ]} ]} ].
+- Example (double door): door 1600×2200, two leaves, left "пассив.", right "актив.", narrow double line between them → split "columns", sections [ {1600, cells [ {2200, opening "turn", door true, leaves 2, joint "shtulp", active "right"} ]} ]. Do NOT make two columns for the two leaves of one double door or French window.
+- Example (triangle): triangle 2100 wide, 2300 high, horizontal line 1600 above the bottom, a sash 480 wide in the middle below it → shape {"kind":"triangle","apex_mm":1050}, split "rows", sections [ {700, cells [2100 fixed]}, {1600, cells [810 fixed, 480 tilt_turn, 810 fixed]} ]. Parts of the grid outside the outline are simply cut off.
+- Dimension chains are written along the edges; section sizes must add up to the width (columns) or height (rows), cell sizes must add up to the other dimension, part sizes must add up to their cell. Use EVERY written dimension: each one is a section, a cell, a part, an arch rise or an overall size.
 - Diagonal lines inside a pane are NEVER divisions — they are always opening symbols, even when drawn roughly or overlapping.
 - An opening symbol belongs to the pane whose two CORNERS the lines start from. Its apex lies on the opposite edge of that same pane — when that edge is a mullion, the apex touches the mullion, but the symbol still belongs to the pane with the corners, not to the neighbouring pane.
-- Opening symbols: two lines from the corners of a pane meeting at a point (apex). The apex points to the HANDLE side, the hinges are on the opposite side. Apex at the left or right edge → "turn", hinge on the other side. Apex at the top edge → "tilt", hinge "bottom". Apex at the bottom edge → "top_hung", hinge "top". A side apex AND a top apex in one pane → "tilt_turn", hinge = the side hinge. No lines → "fixed", hinge "none". Arrows → "slide".
+- Opening symbols: two lines from the corners of a pane meeting at a point (apex). The apex points to the HANDLE side, the hinges are on the opposite side. Apex at the left or right edge → "turn", hinge on the other side. Apex at the top edge → "tilt", hinge "bottom". Apex at the bottom edge → "top_hung", hinge "top". A side apex AND a top apex in one pane → "tilt_turn", hinge = the side hinge. No lines → "fixed", hinge "none". Arrows → "slide". Small rectangles on the frame are hinges and handles.
 - A cell that reaches the floor in a door product and opens is a door leaf ("door": true).
+- Notes like "услуга гиба", "за сложность", product codes (F0004, V0007…) — put them into "info".
 - Checklists like "1. Высота ✓ 2. Ширина ✓ 3. Система BKT 77 ..." — put every item with its value into "info".
 - Handwritten digits: 1 vs 7, 3 vs 8, 5 vs 6, 0 vs 6 — check carefully. If a value is not visible, make the most reasonable guess and lower "confidence". Output JSON only.`;
+
+/** Второй проход для сложных изделий: модель сверяет готовую схему с фото и исправляет ошибки. */
+export const REFINE_PROMPT = (draft) => `You are checking a layout that was extracted from this hand-drawn window/door sketch. Compare it with the photo VERY carefully, element by element:
+1) the outline (rectangle, arch with its rise, triangle, trapezoid, slope, polygon) and the overall width and height;
+2) every line that crosses the whole frame, every shorter line, and which part it divides (cells, and "parts" when a cell is divided across);
+3) every written dimension — each must appear as a section, cell or part size, an arch rise or an overall size; sizes must add up;
+4) every opening symbol (apex = handle side), door leaves, double leaves (leaves 2, joint, active / passive).
+Fix every mistake and return the COMPLETE corrected JSON in exactly the same format (all fields), JSON only, no markdown. If the layout is already correct, return it unchanged.
+
+Extracted layout:
+${JSON.stringify(draft)}`;
+
+const LEAF_CELL_PROPS = {
+  size_mm: { type: ["number", "null"] },
+  opening: { type: "string", enum: OPENINGS },
+  hinge: { type: "string", enum: HINGES },
+  door: { type: "boolean" },
+  inward: { type: "boolean" },
+  leaves: { type: "integer" },
+  joint: { type: "string", enum: JOINTS },
+  active: { type: "string", enum: ["left", "right"] },
+};
 
 const CELL_SCHEMA = {
   type: "object",
   properties: {
-    size_mm: { type: ["number", "null"] },
-    opening: { type: "string", enum: OPENINGS },
-    hinge: { type: "string", enum: HINGES },
-    door: { type: "boolean" },
+    ...LEAF_CELL_PROPS,
+    parts: { type: "array", items: { type: "object", properties: LEAF_CELL_PROPS, required: ["opening"] } },
   },
   required: ["opening"],
+};
+
+const SHAPE_SCHEMA = {
+  type: "object",
+  properties: {
+    kind: { type: "string", enum: SHAPES },
+    rise_mm: { type: ["number", "null"] },
+    apex_mm: { type: ["number", "null"] },
+    top_mm: { type: ["number", "null"] },
+    bottom_mm: { type: ["number", "null"] },
+    left_mm: { type: ["number", "null"] },
+    right_mm: { type: ["number", "null"] },
+    points: { type: "array", items: { type: "array", items: { type: "number" } } },
+  },
+  required: ["kind"],
 };
 
 export const SPEC_SCHEMA = {
@@ -139,6 +194,7 @@ export const SPEC_SCHEMA = {
     width_mm: { type: "number" },
     height_mm: { type: "number" },
     product: { type: "string", enum: PRODUCTS },
+    shape: SHAPE_SCHEMA,
     layout: {
       type: "object",
       properties: {
@@ -181,19 +237,19 @@ const MODEL_EXTRA = {
   "@cf/google/gemma-4-26b-a4b-it": { reasoning_effort: "low", chat_template_kwargs: { enable_thinking: false } },
 };
 
-async function tryModel(env, model, dataUri, withSchema, extra) {
+async function tryModel(env, model, dataUri, withSchema, extra, prompt) {
   const input = {
     messages: [
       { role: "system", content: "You read window/door shop drawings and reply with JSON only." },
       {
         role: "user",
         content: [
-          { type: "text", text: ANALYZE_PROMPT },
+          { type: "text", text: prompt || ANALYZE_PROMPT },
           { type: "image_url", image_url: { url: dataUri } },
         ],
       },
     ],
-    max_tokens: 2500,
+    max_tokens: 4000,
     temperature: 0.1,
   };
   if (withSchema) input.response_format = { type: "json_schema", json_schema: SPEC_SCHEMA };
@@ -217,11 +273,12 @@ async function tryLegacy(env, bytes) {
   return extractJson(responseText(res));
 }
 
-async function runModel(env, model, dataUri) {
+async function runModel(env, model, dataUri, prompt) {
   try {
-    return await tryModel(env, model, dataUri, true);
+    return await tryModel(env, model, dataUri, true, null, prompt);
   } catch (e) {
-    return await tryModel(env, model, dataUri, false);
+    if (isQuotaError(e)) throw e;
+    return await tryModel(env, model, dataUri, false, null, prompt);
   }
 }
 
@@ -238,7 +295,7 @@ async function analyze(env, imageB64) {
   const dataUri = "data:image/jpeg;base64," + String(imageB64).replace(/^data:[^,]+,/, "");
   const started = Date.now();
 
-  // Две модели параллельно: сверяем цифры и сетку. Вторую ждём не дольше 10 с после первой.
+  // Две модели параллельно: сверяем цифры и сетку. Вторую ждём не дольше 20 с после первой.
   const errors = [];
   const keep = (e) => { errors.push(e); throw e; };
   const [m1, m2] = VISION_MODELS;
@@ -249,7 +306,7 @@ async function analyze(env, imageB64) {
   if (first) {
     results.push(first);
     const other = first.m === m1 ? p2 : p1;
-    const second = await withTimeout(other, 10000).catch(() => null);
+    const second = await withTimeout(other, 20000).catch(() => null);
     if (second) results.push(second);
   }
   // Лимит исчерпан — другие модели тоже не ответят, не тратим время
@@ -278,7 +335,59 @@ async function analyze(env, imageB64) {
     throw new AIError("ai_failed", "ИИ не смог прочитать чертёж. Попробуйте ещё раз (лучше ровно и при хорошем свете) или введите размеры вручную.", 502);
   }
   const specs = results.map(({ r, m }) => ({ ...normalizeSpec(r), model: m }));
-  return { ...reconcile(specs), ms: Date.now() - started };
+  const numbers = [...new Set(specs.flatMap((x) => x.numbers || []))];
+  let best = reconcile(specs);
+  // Сложное изделие (много частей, фигура, пары створок, сомнения) — второй проход: модель сверяет схему с фото.
+  // Дольше, но точнее; лимит ИИ — примерно +50 % к чтению чертежа.
+  if (isComplex(best) && Date.now() - started < 70000) {
+    try {
+      const model = VISION_MODELS.includes(best.model) ? best.model : VISION_MODELS[0];
+      const raw = await withTimeout(runModel(env, model, dataUri, REFINE_PROMPT(draftForRefine(best))), 45000);
+      best = chooseRefined(best, { ...normalizeSpec(raw), model }, numbers);
+    } catch (e) {
+      if (isQuotaError(e)) console.log("refine skipped: quota");
+    }
+  }
+  return { ...best, ms: Date.now() - started };
+}
+
+/** Сложное изделие: много ячеек, несколько створок, деление поперёк, фигура, двухстворчатые, неуверенность. */
+export function isComplex(s) {
+  const leaves = cellRects(s);
+  return leaves.length >= 3 || leaves.filter((r) => r.c.opening !== "fixed").length >= 2 || leaves.some((r) => r.c.leaves === 2)
+    || s.layout.sections.some((x) => x.cells.some((c) => c.parts)) || (s.shape && s.shape.kind !== "rect") || s.confidence < 0.8;
+}
+
+/** Черновик для проверки: без служебных полей старого формата. */
+function draftForRefine(s) {
+  const { type, sashes, model, ms, alternatives, refined, ...rest } = s;
+  return rest;
+}
+
+/** Берём исправленную схему, если она не хуже: объясняет не меньше выписанных размеров и сходится. */
+export function chooseRefined(best, ref, written) {
+  if (!ref || !ref.layout) return best;
+  const numbers = written && written.length ? written : best.numbers || ref.numbers || [];
+  const a = { ...best, numbers };
+  const b = { ...ref, numbers };
+  // Исправленная сетка должна сходиться без подгонки; дальше сравниваем цифры и подробность
+  if (ref._layout_ok === false) return best;
+  const sa = selfScore({ ...a, _layout_ok: true }), sb = selfScore({ ...b, _layout_ok: true });
+  if (sb < sa || coverage(b) + 0.01 < coverage(a)) return best;
+  const out = { ...ref };
+  delete out.numbers;
+  delete out._layout_ok;
+  // Доп. информация и текст первого прохода не теряются
+  const labels = new Set((out.info || []).map((x) => normLabel(x.label)));
+  out.info = [...(out.info || []), ...(best.info || []).filter((x) => !labels.has(normLabel(x.label)))].slice(0, 24);
+  if ((best.notes || "").length > (out.notes || "").length) out.notes = best.notes;
+  for (const f of ["system", "glass", "color", "color_inside"]) if (!out[f] && best[f]) out[f] = best[f];
+  if (out.fill_mm == null && best.fill_mm != null) out.fill_mm = best.fill_mm;
+  out.confidence = Math.max(best.confidence || 0, Math.min(out.confidence || 0.85, 0.9));
+  if (best.alternatives) out.alternatives = best.alternatives;
+  out.sashes = legacySashes(out.layout);
+  out.refined = true;
+  return out;
 }
 
 /** Для отладки: прогнать выбранные модели по очереди и вернуть нормализованный ответ каждой. */
@@ -375,9 +484,39 @@ function normHinge(v, opening) {
   return h === "left" || h === "right" ? h : defaultHinge(opening);
 }
 
+/** Ячейка от ИИ → ячейка приложения: открывание, петли, дверь, пара створок (leaves/joint/active), части поперёк. */
+function normCell(c, size, ctx, depth) {
+  const opening = normOpening(c.opening);
+  const door = opening !== "fixed" && (c.door === true || (ctx.product === "door" && ctx.touchesFloor && ctx.height >= 1000));
+  const out = { size_mm: size, opening, hinge: normHinge(c.hinge, opening), inward: c.inward === false ? false : c.inward === true ? true : ctx.inward, door };
+  const pair = (c.leaves === 2 || c.leaves === "2" || c.leaves === 2.0) && (opening === "turn" || opening === "tilt_turn");
+  if (pair) {
+    out.leaves = 2;
+    out.joint = c.joint === "impost" ? "impost" : "shtulp";
+    out.active = c.active === "left" ? "left" : "right";
+  }
+  // Деление ячейки поперёк (только один уровень): части вдоль другой оси, сумма = протяжённость ячейки
+  const parts = depth < 3 && Array.isArray(c.parts) ? c.parts.filter((x) => x && typeof x === "object").slice(0, 6) : [];
+  if (parts.length >= 2 && ctx.partsTotal > 0) {
+    const fit = fitSizes(parts.map((x) => x.size_mm), ctx.partsTotal);
+    ctx.ok = ctx.ok && fit.ok;
+    out.opening = "fixed";
+    out.hinge = "none";
+    out.door = false;
+    delete out.leaves; delete out.joint; delete out.active;
+    out.parts = parts.map((x, j) => {
+      // Колонки: части слева направо (пол — если ячейка нижняя); ряды: части сверху вниз (пол — последняя часть нижнего ряда)
+      const floor = ctx.split === "columns" ? ctx.touchesFloor : ctx.touchesFloor && j === parts.length - 1;
+      const height = ctx.split === "columns" ? size : fit.sizes[j];
+      return normCell(x, fit.sizes[j], { ...ctx, touchesFloor: floor, height, partsTotal: 0 }, depth + 1);
+    });
+  }
+  return out;
+}
+
 export function normalizeLayout(raw, W, H, legacySashes, product, inward) {
   const split = raw && raw.split === "rows" ? "rows" : "columns";
-  let secs = raw && Array.isArray(raw.sections) ? raw.sections.filter((x) => x && typeof x === "object").slice(0, 8) : [];
+  let secs = raw && Array.isArray(raw.sections) ? raw.sections.filter((x) => x && typeof x === "object").slice(0, 10) : [];
   if (secs.length === 0 && Array.isArray(legacySashes) && legacySashes.length) {
     secs = legacySashes.slice(0, 8).map((s) => ({ size_mm: s && s.width_mm, cells: [{ opening: s && s.opening }] }));
     return normalizeLayout({ split: "columns", sections: secs }, W, H, null, product, inward);
@@ -386,24 +525,78 @@ export function normalizeLayout(raw, W, H, legacySashes, product, inward) {
   const main = split === "columns" ? W : H;
   const cross = split === "columns" ? H : W;
   const top = fitSizes(secs.map((s) => s.size_mm), main);
-  let ok = top.ok;
+  const state = { ok: top.ok };
   const sections = secs.map((s, i) => {
     let cells = Array.isArray(s.cells) ? s.cells.filter((c) => c && typeof c === "object").slice(0, 8) : [];
     if (cells.length === 0) cells = [{ opening: "fixed" }];
     const fit = fitSizes(cells.map((c) => c.size_mm), cross);
-    ok = ok && fit.ok;
+    state.ok = state.ok && fit.ok;
     return {
       size_mm: top.sizes[i],
       cells: cells.map((c, j) => {
-        const opening = normOpening(c.opening);
         const touchesFloor = split === "columns" ? j === cells.length - 1 : i === secs.length - 1;
-        const cellHeight = split === "columns" ? fit.sizes[j] : top.sizes[i];
-        const door = opening !== "fixed" && (c.door === true || (product === "door" && touchesFloor && cellHeight >= 1000));
-        return { size_mm: fit.sizes[j], opening, hinge: normHinge(c.hinge, opening), inward: c.inward === false ? false : inward, door };
+        const height = split === "columns" ? fit.sizes[j] : top.sizes[i];
+        const ctx = { product, inward, split, touchesFloor, height, partsTotal: top.sizes[i], ok: true };
+        const cell = normCell(c, fit.sizes[j], ctx, 2);
+        state.ok = state.ok && ctx.ok;
+        return cell;
       }),
     };
   });
-  return { layout: { split, sections }, ok };
+  return { layout: { split, sections }, ok: state.ok };
+}
+
+/** Форма изделия: {kind, rise_mm} для арки, {kind, points} для остальных фигур, null — прямоугольник. */
+export function normalizeShape(raw, W, H) {
+  const s = raw && typeof raw === "object" ? raw : {};
+  const kind = SHAPES.includes(String(s.kind || "").toLowerCase()) ? String(s.kind).toLowerCase() : "rect";
+  if (kind === "rect") return null;
+  const mm = (v, total) => {
+    let n = parseNum(v);
+    if (n === null || !Number.isFinite(n)) return null;
+    if (n > 0 && n < 10 && total >= 200) n *= 1000;          // метры
+    return Math.round(n);
+  };
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  if (kind === "arch") {
+    let rise = mm(s.rise_mm, H);
+    if (!(rise > 0)) rise = Math.round(Math.min(W / 2, H / 3));
+    return { kind, rise_mm: clamp(rise, 50, Math.min(Math.floor(W / 2), H)) };
+  }
+  if (kind === "triangle") {
+    let apex = mm(s.apex_mm, W);
+    if (apex === null || apex < 0 || apex > W) apex = Math.round(W / 2);
+    return { kind, points: [[apex, 0], [W, H], [0, H]] };
+  }
+  if (kind === "trapezoid") {
+    let t = mm(s.top_mm, W), b = mm(s.bottom_mm, W);
+    if (!(t > 0)) t = W;
+    if (!(b > 0)) b = W;
+    t = clamp(t, 0, W); b = clamp(b, 0, W);
+    if (t < W && b < W) { if (t >= b) t = W; else b = W; }
+    if (t === W && b === W) return null;
+    return { kind, points: [[Math.round((W - t) / 2), 0], [Math.round((W + t) / 2), 0], [Math.round((W + b) / 2), H], [Math.round((W - b) / 2), H]] };
+  }
+  if (kind === "slope") {
+    let l = mm(s.left_mm, H), r = mm(s.right_mm, H);
+    if (!(l > 0)) l = H;
+    if (!(r > 0)) r = H;
+    l = clamp(l, 0, H); r = clamp(r, 0, H);
+    if (l < H && r < H) { if (l >= r) l = H; else r = H; }
+    if (l === H && r === H) return null;
+    return { kind, points: [[0, H - l], [W, H - r], [W, H], [0, H]] };
+  }
+  const pts = (Array.isArray(s.points) ? s.points : [])
+    .map((q) => (Array.isArray(q) && q.length >= 2 ? [mm(q[0], W), mm(q[1], H)] : null))
+    .filter((q) => q && q[0] !== null && q[1] !== null)
+    .map(([x, y]) => [clamp(x, 0, W), clamp(y, 0, H)])
+    .slice(0, 12);
+  return pts.length >= 3 ? { kind: "polygon", points: pts } : null;
+}
+
+/** Поля старого формата (створки слева направо) — для установленных ранее версий приложения. */
+export function legacySashes(layout) {
+  return cellRects({ layout }).map((r) => ({ width_mm: Math.round(r.w), opening: r.c.opening === "top_hung" ? "tilt" : r.c.opening }));
 }
 
 /** Сумма известных размеров с переводом единиц к мм (относительно общего размера). */
@@ -475,6 +668,7 @@ export function normalizeSpec(raw) {
   if (!PRODUCTS.includes(product)) product = LEGACY_PRODUCT[raw.type] || "window";
   const inward = raw.inward === false ? false : true;
   const { layout, ok } = normalizeLayout(raw.layout, W, H, raw.sashes, product, inward);
+  const shape = normalizeShape(raw.shape, W, H);
 
   let fill = parseNum(raw.fill_mm);
   if (!(fill >= 2 && fill <= 80)) fill = null;
@@ -489,9 +683,7 @@ export function normalizeSpec(raw) {
   const quantity = explicitQuantity(raw);
 
   // Поля старого формата — для установленных ранее версий приложения.
-  const opened = layout.sections.flatMap((s) =>
-    s.cells.map((c) => ({ width_mm: layout.split === "columns" ? s.size_mm : c.size_mm, opening: c.opening === "top_hung" ? "tilt" : c.opening }))
-  );
+  const opened = legacySashes(layout);
   const n = layout.split === "columns" ? layout.sections.length : Math.max(...layout.sections.map((s) => s.cells.length));
   const legacyType = product === "door" ? "entrance_door" : product === "balcony_block" ? "balcony_block" : n >= 3 ? "triple_sash" : n === 2 ? "double_sash" : opened.every((x) => x.opening === "fixed") ? "fixed" : "single_sash";
 
@@ -502,6 +694,7 @@ export function normalizeSpec(raw) {
     product,
     quantity,
     layout,
+    ...(shape ? { shape } : {}),
     system: String(raw.system || "").slice(0, 60),
     fill_mm: fill,
     glass: String(raw.glass || "").slice(0, 60),
@@ -526,21 +719,30 @@ export function selfScore(s) {
   if (has(s.width_mm)) score += 1;
   if (has(s.height_mm)) score += 1;
   if (s._layout_ok) score += 1;
-  if (s.layout.sections.length > 1 || s.layout.sections.some((x) => x.cells.length > 1)) score += 1;
+  // Несколько стёкол (пара створок в одной ячейке — тоже две)
+  if (s.layout.sections.length > 1 || cellRects(s).reduce((n, r) => n + (r.c.leaves === 2 ? 2 : 1), 0) > 1) score += 1;
   return score;
 }
 
-/** Прямоугольники ячеек в мм (x, y от левого верхнего угла). */
+/** Прямоугольники конечных ячеек в мм (x, y от левого верхнего угла), с частями ячеек. */
 export function cellRects(spec) {
   const lay = spec.layout;
   const out = [];
-  let a = 0;
-  for (const sec of lay.sections) {
-    let b = 0;
-    for (const c of sec.cells) {
-      out.push(lay.split === "columns" ? { x: a, y: b, w: sec.size_mm, h: c.size_mm, c } : { x: b, y: a, w: c.size_mm, h: sec.size_mm, c });
-      b += c.size_mm;
+  const walk = (cells, axisX, x, y, w, h) => {
+    let pos = axisX ? x : y;
+    for (const c of cells) {
+      const r = axisX ? { x: pos, y, w: c.size_mm, h } : { x, y: pos, w, h: c.size_mm };
+      if (Array.isArray(c.parts) && c.parts.length) walk(c.parts, !axisX, r.x, r.y, r.w, r.h);
+      else out.push({ ...r, c });
+      pos += c.size_mm;
     }
+  };
+  let a = 0;
+  const W = spec.width_mm || lay.sections.reduce((n, s) => n + (lay.split === "columns" ? s.size_mm : 0), 0);
+  const H = spec.height_mm || lay.sections.reduce((n, s) => n + (lay.split === "rows" ? s.size_mm : 0), 0);
+  for (const sec of lay.sections) {
+    if (lay.split === "columns") walk(sec.cells, false, a, 0, sec.size_mm, H || sec.cells.reduce((n, c) => n + c.size_mm, 0));
+    else walk(sec.cells, true, 0, a, W || sec.cells.reduce((n, c) => n + c.size_mm, 0), sec.size_mm);
     a += sec.size_mm;
   }
   return out;
@@ -566,25 +768,27 @@ export function mergeOpenings(target, source) {
       t.c.opening = best.c.opening;
       t.c.hinge = best.c.hinge;
       t.c.door = best.c.door;
+      if (best.c.leaves === 2) { t.c.leaves = 2; t.c.joint = best.c.joint; t.c.active = best.c.active; }
     }
   }
   return target;
 }
 
-const cellCount = (s) => s.layout.sections.reduce((n, x) => n + x.cells.length, 0);
+const cellCount = (s) => cellRects(s).length;
 
 /** Доля выписанных на чертеже размеров (кроме общих), которые объясняет сетка. */
 export function coverage(s) {
   const nums = [...new Set((s.numbers || []).map(parseNum).filter((n) => n && n >= 100))]
     .filter((n) => n !== s.width_mm && n !== s.height_mm);
   if (!nums.length) return 0;
-  const sizes = new Set(s.layout.sections.flatMap((x) => [x.size_mm, ...x.cells.map((c) => c.size_mm)]));
+  const sizes = new Set(s.layout.sections.flatMap((x) => [x.size_mm, ...x.cells.flatMap((c) => [c.size_mm, ...(c.parts || []).map((q) => q.size_mm)])]));
+  if (s.shape && s.shape.rise_mm) sizes.add(s.shape.rise_mm);
   return nums.filter((n) => sizes.has(n) || sizes.has(n * 10) || sizes.has(Math.round(n * 1000))).length / nums.length;
 }
 
 const normLabel = (l) => String(l || "").toLowerCase().replace(/^\s*\d+[.)]\s*/, "").replace(/[✓✔√]/g, "").trim();
 const close = (a, b) => Math.abs(a - b) / Math.max(a, b) < 0.03;
-const layoutKey = (l) => l.split + ":" + l.sections.map((s) => s.cells.length).join(",");
+const layoutKey = (l) => l.split + ":" + l.sections.map((s) => s.cells.length + s.cells.map((c) => (c.parts ? "[" + c.parts.length + "]" : "") + (c.leaves === 2 ? "d" : "")).join("")).join(",");
 
 const written = (s, v) => (s.numbers || []).map(parseNum).some((n) => n === v || n * 10 === v || n * 1000 === v);
 
@@ -617,6 +821,13 @@ export function refitTotal(spec, axis, total) {
       const sizes = fit(x.cells.map((c) => c.size_mm));
       if (!sizes) return null;
       x.cells.forEach((c, i) => { c.size_mm = sizes[i]; });
+    }
+  }
+  // Части ячеек следуют за новым размером секции
+  for (const sec of lay.sections) for (const c of sec.cells) {
+    if (Array.isArray(c.parts) && c.parts.length) {
+      const f = fitSizes(c.parts.map((q) => q.size_mm), sec.size_mm);
+      c.parts.forEach((q, i) => { q.size_mm = f.sizes[i]; });
     }
   }
   s[axis + "_mm"] = total;
@@ -668,8 +879,8 @@ export function reconcile(specs) {
   if (best.fill_mm == null && other.fill_mm != null) best.fill_mm = other.fill_mm;
   if (best.product === "window" && other.product !== "window") best.product = other.product;
   mergeOpenings(best, other);
-  best.sashes = best.layout.sections.flatMap((s) =>
-    s.cells.map((c) => ({ width_mm: best.layout.split === "columns" ? s.size_mm : c.size_mm, opening: c.opening === "top_hung" ? "tilt" : c.opening })));
+  if (!best.shape && other.shape) best.shape = other.shape;
+  best.sashes = legacySashes(best.layout);
 
   const wOk = close(best.width_mm, other.width_mm);
   const hOk = close(best.height_mm, other.height_mm);
@@ -712,6 +923,29 @@ function colourText(c) {
   return s;
 }
 
+const SHAPE_TEXT = {
+  arch: (s) => `with an arched (segmental round) top, arch rise ${((s.shape.rise_mm || 0) / 1000).toFixed(2)} m`,
+  triangle: () => "triangular (gable) shape",
+  trapezoid: () => "trapezoid shape with slanted sides",
+  slope: () => "with a sloped (raked) top edge",
+  polygon: () => "irregular polygonal shape",
+};
+
+/** Форма изделия словами (для рисовальщика). */
+export function shapeText(spec) {
+  const k = spec.shape && spec.shape.kind;
+  return SHAPE_TEXT[k] ? SHAPE_TEXT[k](spec) : "";
+}
+
+function cellText(c) {
+  if (c.leaves === 2) {
+    const what = c.door ? "glazed double door" : "double casement";
+    const sep = c.joint === "impost" ? "separated by a fixed mullion" : "meeting in the middle without a mullion";
+    return `${what} with two leaves ${sep} (${c.active === "left" ? "left" : "right"} leaf active with the handle, the other passive)`;
+  }
+  return c.door ? "glazed door leaf" : OPENING_TEXT[c.opening] || "fixed glazing";
+}
+
 /** Описание сетки словами: «top 0.70 m high row: 1.00 m tilt-in sash; bottom 1.30 m high row: 1.00 m fixed glazing». */
 export function describeLayout(spec) {
   const W = spec.width_mm || 1300;
@@ -723,14 +957,18 @@ export function describeLayout(spec) {
     const cells = s.cells
       .map((c, j) => {
         const where = s.cells.length === 1 ? "" : lay.split === "columns" ? (j === 0 ? "upper " : j === s.cells.length - 1 ? "lower " : "middle ") : j === 0 ? "left " : "right ";
-        const what = c.door ? "glazed door leaf" : OPENING_TEXT[c.opening] || "fixed glazing";
-        return `${where}${m(c.size_mm)} ${what}`;
+        if (Array.isArray(c.parts) && c.parts.length) {
+          const inner = c.parts.map((q, k) => `${lay.split === "columns" ? (k === 0 ? "left" : "right") : k === 0 ? "upper" : "lower"} ${m(q.size_mm)} ${cellText(q)}`).join(" and ");
+          return `${where}${m(c.size_mm)} part divided into ${inner}`;
+        }
+        return `${where}${m(c.size_mm)} ${cellText(c)}`;
       })
       .join(" and ");
     return `${pos} ${m(s.size_mm)} ${lay.split === "columns" ? "wide column" : "high row"}: ${cells}`;
   });
-  const panes = lay.sections.reduce((n, x) => n + x.cells.length, 0);
-  const handles = lay.sections.reduce((n, x) => n + x.cells.filter((c) => c.door || (c.opening !== "fixed" && c.opening !== "slide")).length, 0);
+  const rects = cellRects({ ...spec, width_mm: W, height_mm: H, layout: lay });
+  const panes = rects.reduce((n, r) => n + (r.c.leaves === 2 ? 2 : 1), 0);
+  const handles = rects.reduce((n, r) => n + (r.c.door || (r.c.opening !== "fixed" && r.c.opening !== "slide") ? 1 : 0), 0);
   return { parts, panes, handles };
 }
 
@@ -741,8 +979,9 @@ export function buildRenderPrompt(spec) {
   const { parts } = describeLayout(spec);
   const kind = { door: "aluminium entrance door with glazed panels", facade: "aluminium curtain-wall facade glazing", balcony_block: "aluminium balcony door and window block", partition: "aluminium glazed partition" }[spec.product] || "aluminium window";
   const frame = colourText(spec.color);
+  const shape = shapeText(spec);
   return (
-    `Professional architectural product photo of a finished ${kind}, ${m(W)} wide by ${m(H)} high, slim thermally broken aluminium profiles, ${frame} frame. ` +
+    `Professional architectural product photo of a finished ${kind}${shape ? " " + shape : ""}, ${m(W)} wide by ${m(H)} high, slim thermally broken aluminium profiles, ${frame} frame. ` +
     `Layout: ${parts.join("; ")}. Exact proportions as described, mullions and transoms exactly where described. ` +
     `Front view, centered, straight-on, evenly lit, clean neutral studio background, realistic glass reflections, modern aluminium handles, catalog photography, no text, no people, no watermark.`
   );
@@ -756,12 +995,29 @@ const STYLE_TEXT = {
 
 export function buildReferencePrompt(spec, style) {
   const kind = { door: "aluminium entrance door", facade: "aluminium curtain-wall glazing", balcony_block: "aluminium balcony door and window block", partition: "aluminium glazed partition" }[spec.product] || "aluminium window";
+  const shape = shapeText(spec);
   return (
-    `Image 0 is an exact elevation drawing of an ${kind}: the dark bars are the frame, mullions, transoms and sash profiles, the light-blue areas are glass, small dark marks are handles. ` +
-    `Create a photorealistic photo of exactly this ${kind}. Keep exactly the same overall proportions, the same number and positions of mullions, transoms and opening sashes, and the same handle positions as in image 0 — do not add or remove any divisions. ` +
+    `Image 0 is an exact elevation drawing of an ${kind}${shape ? " " + shape : ""}: the dark bars are the frame, mullions, transoms and sash profiles, the light-blue areas are glass, small dark marks are handles. ` +
+    `Create a photorealistic photo of exactly this ${kind}. Keep exactly the same outline, the same overall proportions, the same number and positions of mullions, transoms and opening sashes, and the same handle positions as in image 0 — do not add or remove any divisions. ` +
     layoutSentence(spec) +
     `Slim thermally broken aluminium profiles, ${colourText(spec.color)} frame, realistic double-glazed units with subtle reflections. ` +
     `${STYLE_TEXT[style] || STYLE_TEXT.facade}. No text, no dimension lines, no arrows, no labels, no people, no watermark.`
+  );
+}
+
+/** Фото чертежа — главный образец (image 0), чистая схема — точная геометрия (image 1, если есть). */
+export function buildDrawingPrompt(spec, style, withScheme) {
+  const kind = { door: "aluminium entrance door", facade: "aluminium curtain-wall glazing", balcony_block: "aluminium balcony door and window block", partition: "aluminium glazed partition" }[spec.product] || "aluminium window";
+  const shape = shapeText(spec);
+  return (
+    `Image 0 is a photo of a hand-drawn sketch of an ${kind}${shape ? " " + shape : ""} on paper. ` +
+    (withScheme ? `Image 1 is a clean elevation diagram of the same ${kind}: dark bars are profiles, light-blue areas are glass, small dark marks are handles. ` : "") +
+    `Create a photorealistic photo of the finished ${kind} drawn in image 0: the same outline and shape, the same proportions, the same mullions, transoms, sashes, door leaves and handles as drawn` +
+    (withScheme ? ", with the exact geometry of image 1" : "") + `. ` +
+    `In the sketch, numbers and dimension lines are measurements, the diagonal lines inside panes only show which way a sash opens — they are NOT bars: do not draw them, the panes are clear glass. ` +
+    layoutSentence(spec) +
+    `Slim thermally broken aluminium profiles, ${colourText(spec.color)} frame, realistic double-glazed units with subtle reflections. ` +
+    `${STYLE_TEXT[style] || STYLE_TEXT.facade}. No paper, no pencil lines, no text, no dimension lines, no arrows, no labels, no people, no watermark.`
   );
 }
 
@@ -770,9 +1026,9 @@ function layoutSentence(spec) {
   const { parts, panes, handles } = describeLayout(spec);
   return (
     `It has exactly ${panes} glass pane${panes === 1 ? "" : "s"}: ${parts.join("; ")}. ` +
-    (handles ? `Exactly ${handles} handle${handles === 1 ? "" : "s"}, only on the opening sashes. ` : "No handles: all glazing is fixed. ") +
+    (handles ? `Exactly ${handles} handle${handles === 1 ? "" : "s"}, only on the opening sashes (a double door or double casement has one handle, on the active leaf). ` : "No handles: all glazing is fixed. ") +
     `Every fixed pane is ONE single undivided sheet of glass: no vertical bar, no mullion, no handle, no second sash inside it. ` +
-    `Do not turn it into a door or a double casement. `
+    `Do not turn a fixed pane into a door or a double casement. `
   );
 }
 
@@ -783,13 +1039,16 @@ export function renderSize(spec) {
   return r >= 1 ? { width: 1024, height: snap(1024 / r) } : { width: snap(1024 * r), height: 1024 };
 }
 
-async function render(env, spec, scheme, style, debugModel) {
+async function render(env, spec, scheme, style, debugModel, drawing) {
   if (!spec) throw new Error("spec is required");
-  if (scheme) {
-    const bytes = b64ToBytes(scheme);
-    if (bytes.length > 2_000_000) throw new Error("scheme image too large");
+  const schemeBytes = scheme ? b64ToBytes(scheme) : null;
+  const drawingBytes = drawing ? b64ToBytes(drawing) : null;
+  if (schemeBytes && schemeBytes.length > 2_000_000) throw new Error("scheme image too large");
+  if (drawingBytes && drawingBytes.length > 2_000_000) throw new Error("drawing image too large");
+  if (schemeBytes || drawingBytes) {
     const { width, height } = renderSize(spec);
-    const prompt = buildReferencePrompt(spec, style);
+    // Фото чертежа — главный образец (форма и створки как нарисовано), схема — точная геометрия
+    const prompt = drawingBytes ? buildDrawingPrompt(spec, style, !!schemeBytes) : buildReferencePrompt(spec, style);
     let lastErr;
     // debug_model — только для сравнения моделей при отладке (из списка разрешённых)
     const models = REFERENCE_MODELS.includes(debugModel) ? [debugModel] : REFERENCE_MODELS;
@@ -797,13 +1056,18 @@ async function render(env, spec, scheme, style, debugModel) {
       try {
         const form = new FormData();
         form.append("prompt", prompt);
-        form.append("input_image_0", new Blob([bytes], { type: "image/png" }), "scheme.png");
+        if (drawingBytes) {
+          form.append("input_image_0", new Blob([drawingBytes], { type: "image/jpeg" }), "drawing.jpg");
+          if (schemeBytes) form.append("input_image_1", new Blob([schemeBytes], { type: "image/png" }), "scheme.png");
+        } else {
+          form.append("input_image_0", new Blob([schemeBytes], { type: "image/png" }), "scheme.png");
+        }
         form.append("width", String(width));
         form.append("height", String(height));
         const req = new Request("https://form.local/", { method: "POST", body: form });
         const out = await env.AI.run(model, { multipart: { body: req.body, contentType: req.headers.get("content-type") } });
         const image = out && (out.image || (out.result && out.result.image));
-        if (image) return { image, model, reference: true };
+        if (image) return { image, model, reference: true, drawing: !!drawingBytes };
         lastErr = new Error(`${model}: empty`);
       } catch (e) {
         lastErr = e;
