@@ -456,3 +456,15 @@ test("отладка без ключа выключена: debug_models игно
   const wrong = await (await worker.fetch(new Request("https://x/analyze", { method: "POST", body, headers: { "X-Debug-Key": "x" } }), { ...env, DEBUG_KEY: "k" })).json();
   assert.ok(wrong.spec && !wrong.results);
 });
+
+test("ошибки: пользователю без внутренних деталей", async () => {
+  const { default: worker } = await import("../src/index.js");
+  const env = { AI: { run: async () => { throw new Error("internal: upstream 0xdeadbeef at node-17"); } } };
+  const big = await worker.fetch(new Request("https://x/analyze", { method: "POST", body: JSON.stringify({}) }), env);
+  assert.strictEqual(big.status, 400);
+  const spec = normalizeSpec({ width_mm: 1000, height_mm: 1000, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  const res = await worker.fetch(new Request("https://x/render", { method: "POST", body: JSON.stringify({ spec }) }), env);
+  const out = await res.json();
+  assert.strictEqual(res.status, 502);
+  assert.ok(!out.message.includes("deadbeef"), out.message);
+});

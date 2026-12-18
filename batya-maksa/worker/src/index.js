@@ -72,7 +72,11 @@ export default {
     } catch (e) {
       if (e instanceof AIError) return json({ error: e.code, message: e.message }, e.status);
       if (isQuotaError(e)) return json({ error: "ai_quota", message: QUOTA_MESSAGE }, 429);
-      return json({ error: "ai_failed", message: "ИИ-сервер не ответил: " + String(e && e.message ? e.message : e) }, 502);
+      // Подробности — только в лог сервера; пользователю — понятный текст без внутренних деталей
+      const msg = String(e && e.message ? e.message : e);
+      console.log("request failed:", path, msg);
+      if (/required|too large/.test(msg)) return json({ error: "bad_request", message: "Фото слишком большое или не передано. Попробуйте снять ещё раз." }, 400);
+      return json({ error: "ai_failed", message: "ИИ-сервер не ответил. Попробуйте ещё раз через минуту или введите размеры вручную." }, 502);
     }
   },
 };
