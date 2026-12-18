@@ -282,13 +282,15 @@ test("второй проход: исправленная схема берёт�
   const base = normalizeSpec({ numbers: written, width_mm: 1400, height_mm: 2600, layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ opening: "fixed" }] }, { size_mm: 2100, cells: [{ opening: "fixed" }] }] } });
   const ref = normalizeSpec({ numbers: written, width_mm: 1400, height_mm: 2600, shape: { kind: "arch", rise_mm: 500 },
     layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ size_mm: 1400, opening: "fixed" }] }, { size_mm: 2100, cells: [{ size_mm: 700, opening: "fixed" }, { size_mm: 700, opening: "fixed", parts: [{ size_mm: 1500, opening: "tilt_turn" }, { size_mm: 600 }] }] }] } });
-  const got = chooseRefined({ ...base, info: [{ label: "Система", value: "BKT 77" }] }, ref, written);
+  const got = chooseRefined({ ...base, info: [{ label: "Система", value: "BKT 77" }] }, ref, written.map(Number));
   assert.strictEqual(got.refined, true);
   assert.strictEqual(got.shape.kind, "arch");
   assert.ok(got.info.some((x) => x.label === "Система"));
   // Хуже — остаётся первый
   const worse = normalizeSpec({ numbers: written, width_mm: 1400, height_mm: 2600, layout: { split: "columns", sections: [{ size_mm: 1400, cells: [{ opening: "fixed" }] }] } });
-  assert.strictEqual(chooseRefined(ref, worse, written).refined, undefined);
+  assert.strictEqual(chooseRefined(ref, worse, written.map(Number)).refined, undefined);
+  // Не лучше по проверяемым признакам — тоже остаётся первый (модель могла испортить открывания)
+  assert.strictEqual(chooseRefined(ref, JSON.parse(JSON.stringify(ref)), written.map(Number)).refined, undefined);
 });
 
 test("render: фото чертежа — образец 0, схема — образец 1", async () => {
@@ -311,25 +313,47 @@ test("render: фото чертежа — образец 0, схема — об�
   assert.match(buildDrawingPrompt(spec, "facade", false), /^Image 0/);
 });
 
-test("analyze: сложное изделие — второй проход проверяет схему", async () => {
+test("analyze: проверка контура и линий → второй проход; берётся только лучшее", async () => {
   const { default: worker } = await import("../src/index.js");
   const calls = [];
-  const first = { numbers: ["1600", "2200"], width_mm: 1600, height_mm: 2200, product: "door",
-    layout: { split: "columns", sections: [{ size_mm: 800, cells: [{ opening: "turn", door: true }] }, { size_mm: 800, cells: [{ opening: "turn", door: true }] }] }, confidence: 0.7 };
-  const fixed = { numbers: ["1600", "2200"], width_mm: 1600, height_mm: 2200, product: "door",
-    layout: { split: "columns", sections: [{ size_mm: 1600, cells: [{ size_mm: 2200, opening: "turn", door: true, leaves: 2, joint: "shtulp", active: "right" }] }] }, confidence: 0.9 };
+  const nums = ["5300", "3500", "1200", "2300", "1300"];
+  // Как прочитала Gemma фасад заказчика: 4 колонки вместо 5, 1300 не на месте
+  const first = { numbers: nums, width_mm: 5300, height_mm: 3500, product: "facade", system: "BKF 50", confidence: 0.8,
+    layout: { split: "columns", sections: [{ size_mm: 1325, cells: [{ opening: "fixed" }] },
+      { size_mm: 1325, cells: [{ size_mm: 1200, opening: "fixed" }, { size_mm: 2300, opening: "tilt_turn" }] },
+      { size_mm: 1325, cells: [{ size_mm: 1200, opening: "fixed" }, { size_mm: 2300, opening: "tilt_turn" }] }, { size_mm: 1325, cells: [{ opening: "fixed" }] }] } };
+  const col = (sash) => ({ size_mm: 1060, cells: sash ? [{ size_mm: 1200, opening: "fixed" }, { size_mm: 1300, opening: "top_hung" }, { size_mm: 1000, opening: "fixed" }] : [{ size_mm: 1200, opening: "fixed" }, { size_mm: 2300, opening: "fixed" }] });
+  const fixed = { ...first, layout: { split: "columns", sections: [col(false), col(true), col(false), col(true), col(false)] }, confidence: 0.9 };
+  const probe = { outline: "rect", vertical_lines: 4, horizontal_lines: 1, panes: 12 };
   const env = { AI: { run: async (model, input) => {
     const text = input.messages[1].content[0].text;
-    calls.push(text.startsWith("You are checking") ? "refine" : "read");
-    return { response: text.startsWith("You are checking") ? fixed : first };
+    const kind = text.startsWith("You are checking") ? "refine" : text.startsWith("Look ONLY") ? "probe" : "read";
+    calls.push(kind);
+    return { response: kind === "refine" ? fixed : kind === "probe" ? probe : first };
   } } };
   const img = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");
   const res = await worker.fetch(new Request("https://x/analyze", { method: "POST", body: JSON.stringify({ image: img }) }), env);
   const out = await res.json();
   assert.strictEqual(res.status, 200);
+  assert.deepStrictEqual(calls.filter((c) => c === "probe").length, 2);
   assert.ok(calls.includes("refine"));
-  assert.strictEqual(out.spec.layout.sections[0].cells[0].leaves, 2);
-  assert.strictEqual(out.spec.refined, true);
+  assert.strictEqual(out.spec.refine, "applied");
+  assert.deepStrictEqual(out.spec.layout.sections.map((x) => x.cells.length), [2, 3, 2, 3, 2]);
+  assert.deepStrictEqual(out.spec.probe, { outline: "rect", v: 4, h: 1, panes: 12 });
+});
+
+test("layoutLines и probeMatch: шов пары створок — линия, стёкол два; фасад 5×2", async () => {
+  const { layoutLines, probeMatch, agreeProbes, normalizeProbe } = await import("../src/index.js");
+  const pair = postFix(normalizeSpec(photos.door4));
+  assert.deepStrictEqual(layoutLines(pair), { v: 1, h: 0, panes: 2 });
+  const arch = postFix(normalizeSpec(photos.arch1));
+  assert.deepStrictEqual(layoutLines(arch), { v: 0, h: 1, panes: 4 });
+  assert.deepStrictEqual(probeMatch(arch, { outline: "arch", v: 0, h: 1, panes: 4 }).bad, []);
+  assert.deepStrictEqual(probeMatch(arch, { outline: "rect", v: null, h: null, panes: null }).bad, ["outline"]);
+  assert.deepStrictEqual(agreeProbes(normalizeProbe({ outline: "trapezoid", vertical_lines: 3, horizontal_lines: 0, panes: "5" }), normalizeProbe({ outline: "polygon", vertical_lines: 2, horizontal_lines: 0, panes: 5 })),
+    { outline: "nonrect", v: null, h: 0, panes: 5 });
+  assert.strictEqual(agreeProbes(normalizeProbe({ outline: "rect" }), normalizeProbe({ outline: "arch" })), null);
+  assert.strictEqual(agreeProbes(null, normalizeProbe({ outline: "rect" })), null);
 });
 
 // ---- Правила после ИИ и подсказки второму проходу (по реальным ответам моделей на чертежи заказчика) ----

@@ -131,7 +131,7 @@ How to read the layout:
 - Example (cell divided across = parts): arched window 1200 wide, 2400 high, arch rise 400; a straight transom at the bottom of the arch; below it a vertical line splits the width 600 + 600; the right part has a tilt-and-turn sash 1300 high over a fixed panel 700 → shape {"kind":"arch","rise_mm":400}, split "rows", sections [ {400, cells [ {1200 fixed} ]}, {2000, cells [ {600 fixed}, {600, parts [ {1300 tilt_turn}, {700 fixed} ]} ]} ].
 - Example (double door): door 1500×2100, two leaves, left "пассив.", right "актив.", narrow double line between them → split "columns", sections [ {1500, cells [ {2100, opening "turn", door true, leaves 2, joint "shtulp", active "right"} ]} ]. Do NOT make two columns for the two leaves of one double door or French window.
 - Example (triangle): triangle 1800 wide, 2000 high, horizontal line 1400 above the bottom, a narrow sash in the middle below it with no size written → shape {"kind":"triangle","apex_mm":900}, split "rows", sections [ {600, cells [1800 fixed]}, {1400, cells [700 fixed, 400 tilt_turn, 700 fixed]} ]. Sizes that are not written are estimated from the proportions of the drawing. Parts of the grid outside the outline are simply cut off.
-- Example (facade grid): 4 vertical lines run the full height through a horizontal band at the top → split "columns" with 5 sections; each column has the same parts: the band on top and the panes below; an opening sash below the band in one column → that column's cell has parts [band, sash, fixed panel].
+- Example (facade grid): 4 vertical lines run the full height, crossing a horizontal band line near the top → split "columns" with 5 sections; in every column the cells top→bottom are the band and the pane below it; a column with an opening sash under the band has cells [band, sash, fixed panel below the sash].
 - Dimension chains are written along the edges; section sizes must add up to the width (columns) or height (rows), cell sizes must add up to the other dimension, part sizes must add up to their cell. Use EVERY written dimension: each one is a section, a cell, a part, an arch rise or an overall size.
 - Diagonal lines inside a pane are NEVER divisions — they are always opening symbols, even when drawn roughly or overlapping.
 - An opening symbol belongs to the pane whose two CORNERS the lines start from. Its apex lies on the opposite edge of that same pane — when that edge is a mullion, the apex touches the mullion, but the symbol still belongs to the pane with the corners, not to the neighbouring pane.
@@ -231,6 +231,19 @@ export const SPEC_SCHEMA = {
   required: ["observations", "numbers", "width_mm", "height_mm", "product", "layout"],
 };
 
+/** Короткий вопрос только про контур и линии — дешёвый (≈20–50 нейронов), идёт параллельно с основным чтением. */
+export const PROBE_PROMPT = `Look ONLY at the outer outline and the straight lines of the main drawing on this sheet. Ignore all text, numbers, dimension lines and arrows, opening symbols (diagonal lines inside panes) and cut-off parts of other sketches at the edges of the photo.
+Return JSON only:
+{"outline": one of ${JSON.stringify(SHAPES)} — "rect" only if the outline is a plain rectangle with four right angles,
+ "vertical_lines": how many vertical lines INSIDE the frame run all the way from the top edge to the bottom edge (do not count the outer frame, do not count shorter lines),
+ "horizontal_lines": how many horizontal lines INSIDE the frame run all the way from the left edge to the right edge (do not count the outer frame, do not count shorter lines),
+ "panes": how many separate glass areas (closed areas between lines) there are in total}`;
+const PROBE_SCHEMA = {
+  type: "object",
+  properties: { outline: { type: "string", enum: SHAPES }, vertical_lines: { type: "integer" }, horizontal_lines: { type: "integer" }, panes: { type: "integer" } },
+  required: ["outline", "vertical_lines", "horizontal_lines", "panes"],
+};
+
 const responseText = (res) =>
   typeof res === "string"
     ? res
@@ -261,6 +274,96 @@ async function tryModel(env, model, dataUri, withSchema, extra, prompt) {
   const res = await env.AI.run(model, input);
   const out = res && typeof res.response === "object" && res.response !== null ? res.response : responseText(res);
   return extractJson(out);
+}
+
+async function runProbe(env, model, dataUri) {
+  const ask = async (withSchema) => {
+    const input = {
+      messages: [
+        { role: "system", content: "You look at window/door sketches and reply with JSON only." },
+        { role: "user", content: [{ type: "text", text: PROBE_PROMPT }, { type: "image_url", image_url: { url: dataUri } }] },
+      ],
+      max_tokens: 300,
+      temperature: 0.1,
+    };
+    if (withSchema) input.response_format = { type: "json_schema", json_schema: PROBE_SCHEMA };
+    Object.assign(input, MODEL_EXTRA[model] || {});
+    const res = await env.AI.run(model, input);
+    return extractJson(res && typeof res.response === "object" && res.response !== null ? res.response : responseText(res));
+  };
+  try {
+    return normalizeProbe(await ask(true));
+  } catch (e) {
+    if (isQuotaError(e)) throw e;
+    return normalizeProbe(await ask(false));
+  }
+}
+
+export function normalizeProbe(p) {
+  if (!p || typeof p !== "object") return null;
+  const int = (v) => {
+    const n = Math.round(Number(v));
+    return v !== null && v !== "" && Number.isFinite(n) && n >= 0 && n <= 20 ? n : null;
+  };
+  const o = String(p.outline || "").toLowerCase();
+  return { outline: SHAPES.includes(o) ? o : null, v: int(p.vertical_lines), h: int(p.horizontal_lines), panes: int(p.panes) };
+}
+
+/** Верим только тому, в чём две разные модели совпали. */
+export function agreeProbes(a, b) {
+  if (!a || !b) return null;
+  const same = (x, y) => (x !== null && x === y ? x : null);
+  let outline = null;
+  if (a.outline && b.outline && (a.outline === "rect") === (b.outline === "rect")) outline = a.outline === b.outline ? a.outline : "nonrect";
+  const out = { outline, v: same(a.v, b.v), h: same(a.h, b.h), panes: same(a.panes, b.panes) };
+  return Object.values(out).some((x) => x !== null) ? out : null;
+}
+
+/** По схеме: сколько линий проходит через всё изделие по вертикали и горизонтали и сколько стёкол (пара створок — два). */
+export function layoutLines(s) {
+  const rects = cellRects(s).flatMap((r) => (r.c.leaves === 2 ? [{ ...r, w: r.w / 2 }, { ...r, x: r.x + r.w / 2, w: r.w / 2 }] : [r]));
+  const W = s.width_mm, H = s.height_mm;
+  const tol = Math.max(15, 0.01 * Math.max(W, H));
+  // Вертикальная линия на x идёт сверху донизу, если ячейки, начинающиеся на x, покрывают всю высоту
+  const lines = (pos, len, total, span) => {
+    const cuts = [];
+    for (const r of rects) if (pos(r) > tol && total - pos(r) > tol) cuts.push(pos(r));
+    const uniq = [];
+    for (const c of cuts.sort((a, b) => a - b)) if (!uniq.length || c - uniq[uniq.length - 1] > tol) uniq.push(c);
+    return uniq.filter((c) => rects.filter((r) => Math.abs(pos(r) - c) <= tol).reduce((n, r) => n + len(r), 0) >= span * 0.98 - tol).length;
+  };
+  return {
+    v: lines((r) => r.x, (r) => r.h, W, H),
+    h: lines((r) => r.y, (r) => r.w, H, W),
+    panes: rects.length,
+  };
+}
+
+/** Выписанные (обеими моделями) размеры, которых нет в схеме. */
+export function unusedNumbers(s, numbers) {
+  const sizes = new Set(s.layout.sections.flatMap((x) => [x.size_mm, ...x.cells.flatMap((c) => [c.size_mm, ...(c.parts || []).map((q) => q.size_mm)])]));
+  if (s.shape) for (const k of ["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm"]) if (s.shape[k]) sizes.add(s.shape[k]);
+  const used = (n) => sizes.has(n) || sizes.has(n * 10) || sizes.has(Math.round(n * 1000));
+  return (numbers || []).filter((n) => n !== s.width_mm && n !== s.height_mm && !used(n));
+}
+
+/** Сколько признаков проверки (контур, линии, стёкла) совпало со схемой и сколько не совпало. */
+export function probeMatch(s, probe) {
+  if (!probe) return { ok: 0, bad: [] };
+  const L = layoutLines(s);
+  const bad = [];
+  let ok = 0;
+  const nonrect = !!s.shape;
+  if (probe.outline) (probe.outline === "rect") === !nonrect ? ok++ : bad.push("outline");
+  if (probe.v !== null) L.v === probe.v ? ok++ : bad.push("v");
+  if (probe.h !== null) L.h === probe.h ? ok++ : bad.push("h");
+  if (probe.panes !== null) L.panes === probe.panes ? ok++ : bad.push("panes");
+  return { ok, bad, lines: L };
+}
+
+/** Качество прочтения для выбора между вариантами: совпадения с проверкой минус неиспользованные размеры. */
+export function readingQuality(s, probe, numbers) {
+  return probeMatch(s, probe).ok - unusedNumbers(s, numbers).length;
 }
 
 async function tryLegacy(env, bytes) {
@@ -305,6 +408,8 @@ async function analyze(env, imageB64) {
   const [m1, m2] = VISION_MODELS;
   const p1 = withTimeout(runModel(env, m1, dataUri), 40000).then((r) => ({ r, m: m1 }), keep);
   const p2 = withTimeout(runModel(env, m2, dataUri), 40000).then((r) => ({ r, m: m2 }), keep);
+  // Короткая проверка контура и линий двумя моделями — параллельно, времени не добавляет
+  const probes = Promise.all([m1, m2].map((m) => withTimeout(runProbe(env, m, dataUri), 40000).catch(() => null)));
   const results = [];
   const first = await Promise.any([p1, p2]).catch(() => null);
   if (first) {
@@ -341,17 +446,20 @@ async function analyze(env, imageB64) {
   const specs = results.map(({ r, m }) => postFix({ ...normalizeSpec(r), model: m }));
   const numbers = [...new Set(specs.flatMap((x) => x.numbers || []))];
   const agreed = agreedNumbers(specs);
-  let best = reconcile(specs);
-  // Сложное изделие (много частей, фигура, пары створок, сомнения) — второй проход: модель видит фото, оба прочтения
-  // и конкретные проблемы (неиспользованные размеры, расхождения) и исправляет схему. Дольше, но точнее; лимит ИИ — примерно +50 %.
+  const [pa, pb] = await withTimeout(probes, 15000).catch(() => [null, null]);
+  const probe = agreeProbes(pa, pb);
+  let best = reconcile(specs, probe, agreed);
+  // Сложное изделие (много частей, фигура, пары створок, сомнения) или расхождение с проверкой контура и линий —
+  // второй проход: модель видит фото, оба прочтения и конкретные проблемы и исправляет схему.
+  // Исправление берём, только если оно объективно лучше (больше совпадений с проверкой, больше выписанных размеров на месте).
   let refine = "skipped";
-  if (isComplex(best) && Date.now() - started < 70000) {
+  const issues = refineIssues(best, specs.find((x) => !sameReading(x, best)), agreed, probe);
+  if ((isComplex(best) || issues.length) && Date.now() - started < 70000) {
     try {
       const model = VISION_MODELS.includes(best.model) ? best.model : VISION_MODELS[0];
-      const other = specs.find((x) => layoutKey(x.layout) !== layoutKey(best.layout) || x.width_mm !== best.width_mm || x.height_mm !== best.height_mm);
-      const issues = refineIssues(best, other, agreed);
+      const other = specs.find((x) => !sameReading(x, best));
       const raw = await withTimeout(runModel(env, model, dataUri, REFINE_PROMPT(draftForRefine(best), other, issues)), 45000);
-      const next = chooseRefined(best, postFix({ ...normalizeSpec(raw), model }), numbers);
+      const next = chooseRefined(best, postFix({ ...normalizeSpec(raw), model }), agreed, probe);
       refine = next.refined ? "applied" : "kept";
       best = next;
     } catch (e) {
@@ -359,8 +467,10 @@ async function analyze(env, imageB64) {
     }
   }
   best = postFix(best);
-  return { ...best, refine, ms: Date.now() - started };
+  return { ...best, refine, ...(probe ? { probe } : {}), ms: Date.now() - started };
 }
+
+const sameReading = (a, b) => layoutKey(a.layout) === layoutKey(b.layout) && a.width_mm === b.width_mm && a.height_mm === b.height_mm && !a.shape === !b.shape;
 
 /** Размеры, которые выписали обе модели (у одной — все её): по ним подсказки второму проходу без выдуманных цифр. */
 export function agreedNumbers(specs) {
@@ -370,12 +480,9 @@ export function agreedNumbers(specs) {
 }
 
 /** Конкретные проблемы прочтения для второго прохода. */
-export function refineIssues(best, other, numbers) {
+export function refineIssues(best, other, numbers, probe) {
   const issues = [];
-  const sizes = new Set(best.layout.sections.flatMap((x) => [x.size_mm, ...x.cells.flatMap((c) => [c.size_mm, ...(c.parts || []).map((q) => q.size_mm)])]));
-  if (best.shape && best.shape.rise_mm) sizes.add(best.shape.rise_mm);
-  const used = (n) => sizes.has(n) || sizes.has(n * 10) || sizes.has(Math.round(n * 1000));
-  const unused = (numbers || []).filter((n) => n !== best.width_mm && n !== best.height_mm && !used(n));
+  const unused = unusedNumbers(best, numbers);
   if (unused.length) issues.push(`these dimensions are written on the drawing but not used: ${unused.join(", ")} — find the section, cell, part or arch rise each one belongs to`);
   if (other && layoutKey(other.layout) !== layoutKey(best.layout)) issues.push("readings A and B disagree about the divisions — count again the lines that cross the whole frame and the short lines inside each part");
   if (other && (other.width_mm !== best.width_mm || other.height_mm !== best.height_mm)) issues.push(`readings disagree about the overall size (${best.width_mm}×${best.height_mm} or ${other.width_mm}×${other.height_mm}) — use the dimensions written along the whole edges`);
@@ -383,6 +490,15 @@ export function refineIssues(best, other, numbers) {
   if (!best.shape && /\d\s*°|градус|гиб|(^|[^а-яё])арк|арочн|\barch/.test(text)) issues.push("an angle or a bending (arch) note is written — check whether the outline is a rectangle at all (arch, triangle, trapezoid, sloped top, polygon)");
   else if (!best.shape && /сложност/.test(text)) issues.push("the note \"за сложность\" (surcharge for a complex shape) is written — check whether the outline is a rectangle at all");
   if (activeSide(best).mentioned && !cellRects(best).some((r) => r.c.leaves === 2)) issues.push("\"актив.\" / \"пассив.\" leaves are written — the two leaves of a double door or French window are ONE cell with leaves 2");
+  // Расхождения с отдельной проверкой контура и линий (две модели совпали)
+  const m = probeMatch(best, probe);
+  const L = m.lines;
+  for (const b of m.bad) {
+    if (b === "outline") issues.push(probe.outline === "rect" ? "the outline looks like a plain rectangle, not a shaped one — check again" : `the outline is NOT a rectangle${probe.outline !== "nonrect" ? ` (it looks like a ${probe.outline})` : ""} — set "shape" with its sizes`);
+    if (b === "v") issues.push(`${probe.v} vertical line(s) run the full height from the top edge to the bottom edge (reading A has ${L.v}) — they make ${probe.v + 1} columns (split "columns"); a horizontal line crossed by them is a cell boundary in every column`);
+    if (b === "h") issues.push(`${probe.h} horizontal line(s) run the full width from the left edge to the right edge (reading A has ${L.h})`);
+    if (b === "panes") issues.push(`there are ${probe.panes} separate glass areas in total (reading A has ${L.panes}) — look for panes that were merged or split by mistake`);
+  }
   return issues;
 }
 
@@ -498,16 +614,19 @@ function draftForRefine(s) {
 }
 
 /** Берём исправленную схему, если она не хуже: объясняет не меньше выписанных размеров и сходится. */
-export function chooseRefined(best, ref, written) {
+export function chooseRefined(best, ref, agreed, probe) {
   if (!ref || !ref.layout) return best;
-  const numbers = written && written.length ? written : best.numbers || ref.numbers || [];
-  const a = { ...best, numbers };
-  const b = { ...ref, numbers };
-  // Исправленная сетка должна сходиться без подгонки; дальше сравниваем цифры и подробность
+  // Исправленная сетка должна сходиться без подгонки
   if (ref._layout_ok === false) return best;
-  const sa = selfScore({ ...a, _layout_ok: true }), sb = selfScore({ ...b, _layout_ok: true });
-  if (sb < sa || coverage(b) + 0.01 < coverage(a)) return best;
-  const out = { ...ref };
+  const nums = agreed || [];
+  const has = (v) => nums.includes(v);
+  // Общие размеры не меняем, если прежние выписаны на чертеже
+  if ((ref.width_mm !== best.width_mm && has(best.width_mm)) || (ref.height_mm !== best.height_mm && has(best.height_mm))) return best;
+  // Форму не теряем (если проверка не говорит, что это прямоугольник)
+  if (best.shape && !ref.shape && !(probe && probe.outline === "rect")) return best;
+  // Берём только объективно лучшее: больше совпадений с проверкой и выписанных размеров на месте
+  if (readingQuality(ref, probe, nums) <= readingQuality(best, probe, nums)) return best;
+  const out = { ...ref, product: best.product };
   delete out.numbers;
   delete out._layout_ok;
   // Доп. информация и текст первого прохода не теряются
@@ -977,7 +1096,7 @@ export function refitTotal(spec, axis, total) {
 }
 
 /** Сверка ответов моделей: согласие повышает уверенность, расхождение даёт варианты на выбор, доп. информация объединяется. */
-export function reconcile(specs) {
+export function reconcile(specs, probe, agreed) {
   const order = (s) => (VISION_MODELS.indexOf(s.model) + 1 || 99);
   // Одна модель сложила части в несуществующий общий размер — добавляем её сетку, пересобранную под написанный размер
   if (specs.length === 2) {
@@ -993,13 +1112,15 @@ export function reconcile(specs) {
     }
     specs = [...specs, ...extra];
   }
-  let ranked = [...specs].sort((a, b) => selfScore(b) - selfScore(a) || order(a) - order(b));
+  const pq = (s) => (probe ? readingQuality(s, probe, agreed || []) : 0);
+  let ranked = [...specs].sort((a, b) => selfScore(b) - selfScore(a) || pq(b) - pq(a) || order(a) - order(b));
   // Обе сетки сходятся, но разные: берём ту, что объясняет больше выписанных размеров; при равенстве — более простую.
   if (ranked.length > 1 && ranked[0]._layout_ok && ranked[1]._layout_ok && layoutKey(ranked[0].layout) !== layoutKey(ranked[1].layout)
       && close(ranked[0].width_mm, ranked[1].width_mm) && close(ranked[0].height_mm, ranked[1].height_mm)) {
     const c0 = coverage(ranked[0]);
     const c1 = coverage(ranked[1]);
-    if (c1 > c0 + 0.01 || (Math.abs(c1 - c0) <= 0.01 && cellCount(ranked[1]) < cellCount(ranked[0]))) {
+    const q0 = pq(ranked[0]), q1 = pq(ranked[1]);
+    if (q1 > q0 || (q1 === q0 && (c1 > c0 + 0.01 || (Math.abs(c1 - c0) <= 0.01 && cellCount(ranked[1]) < cellCount(ranked[0]))))) {
       ranked = [ranked[1], ranked[0], ...ranked.slice(2)];
     }
   }
