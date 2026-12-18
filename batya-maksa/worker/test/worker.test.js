@@ -440,3 +440,19 @@ test("REFINE_PROMPT: оба прочтения словами и проблем�
   assert.ok(p.includes("Reading B") && p.includes("- x problem") && p.includes('"layout"'));
   assert.ok(!REFINE_PROMPT(a, null, []).includes("Reading B"));
 });
+
+test("отладка без ключа выключена: debug_models игнорируется, идёт обычное чтение", async () => {
+  const { default: worker } = await import("../src/index.js");
+  const seen = [];
+  const reading = { numbers: ["1000", "1500"], width_mm: 1000, height_mm: 1500, product: "window", layout: { split: "columns", sections: [{ size_mm: 1000, cells: [{ opening: "fixed" }] }] }, confidence: 0.9 };
+  const env = { AI: { run: async (model, input) => { seen.push(model); return { response: input.messages[1].content[0].text.startsWith("Look ONLY") ? { outline: "rect", vertical_lines: 0, horizontal_lines: 0, panes: 1 } : reading }; } } };
+  const img = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");
+  const body = JSON.stringify({ image: img, debug_models: ["@cf/meta/llama-4-scout-17b-16e-instruct"] });
+  const out = await (await worker.fetch(new Request("https://x/analyze", { method: "POST", body }), env)).json();
+  assert.ok(out.spec && !out.results);
+  assert.ok(!seen.includes("@cf/meta/llama-4-scout-17b-16e-instruct"));
+  const keyed = await (await worker.fetch(new Request("https://x/analyze", { method: "POST", body, headers: { "X-Debug-Key": "k" } }), { ...env, DEBUG_KEY: "k" })).json();
+  assert.ok(Array.isArray(keyed.results));
+  const wrong = await (await worker.fetch(new Request("https://x/analyze", { method: "POST", body, headers: { "X-Debug-Key": "x" } }), { ...env, DEBUG_KEY: "k" })).json();
+  assert.ok(wrong.spec && !wrong.results);
+});

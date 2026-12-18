@@ -23,7 +23,7 @@ for mode in light dark; do
   xcrun simctl terminate "$UDID" $BID
   # Арка, двухстворчатая дверь, треугольник
   for n in 2 3 4; do
-    xcrun simctl launch "$UDID" $BID -demo -current $n; shot "$mode-1-demo-$n" 6
+    xcrun simctl launch "$UDID" $BID -demo -current $n; shot "$mode-1-demo-$n" 9
     xcrun simctl terminate "$UDID" $BID
   done
   xcrun simctl launch "$UDID" $BID; shot "$mode-2-home" 4

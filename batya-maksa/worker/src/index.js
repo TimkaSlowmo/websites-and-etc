@@ -4,6 +4,7 @@
 //   drawing — фото чертежа (JPEG до 512 px): главный образец — форма, створки, двери как нарисовано;
 //   scheme — PNG чистой схемы (до 512 px): точная геометрия сетки и створок
 // Без токена: защита — лимит запросов с IP и ограничение размера изображения.
+// Отладочные поля (debug_models, debug_model) работают только с заголовком X-Debug-Key = секрет DEBUG_KEY (wrangler secret put DEBUG_KEY).
 
 // Первые две работают параллельно: Gemma 4 лучше читает надписи и символы, Mistral — сетку и размеры.
 export const VISION_MODELS = [
@@ -62,9 +63,11 @@ export default {
       return json({ error: "bad_json" }, 400);
     }
     try {
-      if (path === "/analyze" && Array.isArray(body.debug_models)) return json(await analyzeDebug(env, body.image, body.debug_models, body.debug_schema !== false, body.debug_extra));
+      // Отладка (несколько моделей подряд, дорогая модель фото) — только с ключом: иначе это способ быстро сжечь дневной лимит ИИ
+      const debug = !!env.DEBUG_KEY && request.headers.get("X-Debug-Key") === env.DEBUG_KEY;
+      if (path === "/analyze" && debug && Array.isArray(body.debug_models)) return json(await analyzeDebug(env, body.image, body.debug_models, body.debug_schema !== false, body.debug_extra));
       if (path === "/analyze") return json({ spec: await analyze(env, body.image) });
-      if (path === "/render") return json(await render(env, body.spec, body.scheme, body.style, body.debug_model, body.drawing));
+      if (path === "/render") return json(await render(env, body.spec, body.scheme, body.style, debug ? body.debug_model : null, body.drawing));
       return json({ error: "not_found" }, 404);
     } catch (e) {
       if (e instanceof AIError) return json({ error: e.code, message: e.message }, e.status);
