@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: proyom-ios
+  group: proyom-ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
