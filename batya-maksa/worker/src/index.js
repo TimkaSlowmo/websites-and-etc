@@ -98,7 +98,8 @@ Return ONLY a JSON object, no markdown:
    "apex_mm": triangle only — distance of the top apex from the left edge,
    "top_mm", "bottom_mm": trapezoid only — width of the top edge and of the bottom edge (both horizontal),
    "left_mm", "right_mm": slope only — height of the left side and of the right side (the top edge is slanted),
-   "points": polygon only — corners [[x, y], …] clockwise from the top-left, in mm from the top-left corner of the bounding box (x to the right, y down)
+   "side_mm": "house" polygon only (vertical sides, then two slanted edges up to a pointed top) — height of the vertical sides; give it with "apex_mm" instead of points,
+   "points": other polygons — corners [[x, y], …] clockwise from the top-left, in mm from the top-left corner of the bounding box (x to the right, y down)
  },
  "layout": {
    "split": "columns" if the frame is first divided by vertical lines running the FULL height into sections left→right; "rows" if first divided by horizontal lines running the FULL width into sections top→bottom,
@@ -192,6 +193,7 @@ const SHAPE_SCHEMA = {
     bottom_mm: { type: ["number", "null"] },
     left_mm: { type: ["number", "null"] },
     right_mm: { type: ["number", "null"] },
+    side_mm: { type: ["number", "null"] },
     points: { type: "array", items: { type: "array", items: { type: "number" } } },
   },
   required: ["kind"],
@@ -249,8 +251,9 @@ Return JSON only:
    "rise_mm" — arch: height of the curved top part (from the line where the curve starts up to its highest point),
    "apex_mm" — triangle: distance from the left end of the bottom edge to the point right under the apex,
    "top_mm", "bottom_mm" — trapezoid: length of the top edge and of the bottom edge,
-   "left_mm", "right_mm" — sloped top: height of the left side and of the right side}
-Outline kinds: "arch" = rounded (curved) top; "triangle" = three corners; "trapezoid" = top and bottom edges are horizontal but of different length, the sides are slanted; "slope" = vertical sides of different height and a slanted straight top; "polygon" = any other shape with straight edges (cut corners, five or more corners).`;
+   "left_mm", "right_mm" — sloped top: height of the left side and of the right side,
+   "side_mm" — "house" shape: height of the vertical sides (below the pointed top)}
+Outline kinds: "arch" = rounded (curved) top; "triangle" = exactly three corners, NO vertical sides; "trapezoid" = top and bottom edges are horizontal but of different length, the sides are slanted; "slope" = vertical sides of different height and a slanted straight top; "polygon" = any other shape with straight edges: a "house" (rectangle with a pointed gable top — five corners), cut corners, more corners.`;
 const PROBE_SCHEMA = {
   type: "object",
   properties: {
@@ -260,7 +263,7 @@ const PROBE_SCHEMA = {
     panes: { type: "integer" },
     sizes: {
       type: "object",
-      properties: Object.fromEntries(["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm"].map((k) => [k, { type: ["number", "null"] }])),
+      properties: Object.fromEntries(["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm", "side_mm"].map((k) => [k, { type: ["number", "null"] }])),
     },
   },
   required: ["outline", "vertical_lines", "horizontal_lines", "panes"],
@@ -330,7 +333,7 @@ export function normalizeProbe(p) {
   const o = String(p.outline || "").toLowerCase();
   const sizes = {};
   const raw = p.sizes && typeof p.sizes === "object" ? p.sizes : p;
-  for (const k of ["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm"]) {
+  for (const k of ["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm", "side_mm"]) {
     const n = parseNum(raw[k]);
     if (n !== null && Number.isFinite(n) && n > 0) sizes[k] = n;
   }
@@ -375,7 +378,8 @@ export function decideShape(best, specs, probes, numbers) {
   for (const sp of specs) votes.push({ kind: sp.shape ? sp.shape.kind : "rect", shape: scaleShape(sp.shape, sp.width_mm, sp.height_mm, W, H), src: "read" });
   for (const pr of probes || []) {
     if (!pr || !pr.outline) continue;
-    votes.push({ kind: pr.outline, shape: pr.outline === "rect" ? null : normalizeShape({ kind: pr.outline, ...pr.sizes }, W, H), src: "probe" });
+    const sh = pr.outline === "rect" ? null : normalizeShape({ kind: pr.outline, ...pr.sizes }, W, H);
+    votes.push({ kind: sh ? sh.kind : pr.outline, shape: sh, src: "probe" });
   }
   const shaped = votes.filter((v) => v.kind !== "rect");
   const rectVotes = votes.length - shaped.length;
@@ -933,10 +937,14 @@ export function normalizeShape(raw, W, H) {
     if (!(rise > 0)) rise = Math.round(Math.min(W / 2, H / 3));
     return { kind, rise_mm: clamp(rise, 50, Math.min(Math.floor(W / 2), H)) };
   }
-  if (kind === "triangle") {
+  const side = mm(s.side_mm, H);
+  const gable = side > 0 && side < H * 0.95 && (kind === "triangle" || kind === "polygon");
+  if (kind === "triangle" || gable) {
     let apex = mm(s.apex_mm, W);
     if (apex === null || apex < 0 || apex > W) apex = Math.round(W / 2);
-    return { kind, points: [[apex, 0], [W, H], [0, H]] };
+    // «Домик»: вертикальные боковины высотой side и треугольный верх
+    if (gable && !(Array.isArray(s.points) && s.points.length >= 3 && kind === "polygon")) return { kind: "polygon", points: [[apex, 0], [W, H - side], [W, H], [0, H], [0, H - side]] };
+    return { kind: "triangle", points: [[apex, 0], [W, H], [0, H]] };
   }
   if (kind === "trapezoid") {
     let t = mm(s.top_mm, W), b = mm(s.bottom_mm, W);
@@ -1308,7 +1316,12 @@ const SHAPE_TEXT = {
   triangle: () => "triangular (gable) shape",
   trapezoid: () => "trapezoid shape with slanted sides",
   slope: () => "with a sloped (raked) top edge",
-  polygon: () => "irregular polygonal shape",
+  polygon: (s) => {
+    const pts = (s.shape && s.shape.points) || [];
+    // «Домик»: пять углов, вершина сверху, боковины одной высоты
+    if (pts.length === 5 && pts[0][1] === 0 && pts[1][1] === pts[4][1] && pts[1][1] > 0) return "house shape: vertical sides with a pointed gable top";
+    return "polygonal shape with straight edges and cut corners";
+  },
 };
 
 /** Форма изделия словами (для рисовальщика). */

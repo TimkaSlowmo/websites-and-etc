@@ -518,3 +518,16 @@ test("decideShape: большинство решает вид; форма про
   assert.ok(shapeNumbers(r3.shape).includes(1500));
   assert.deepStrictEqual(withShape({ a: 1, shape: { kind: "arch" } }, null), { a: 1 });
 });
+
+test("форма «домик»: многоугольник по высоте боковин; модель сказала «треугольник», но дала боковины — тоже домик", async () => {
+  const { normalizeShape, shapeText } = await import("../src/index.js");
+  const house = normalizeShape({ kind: "polygon", side_mm: 1600 }, 2000, 2400);
+  assert.deepStrictEqual(house, { kind: "polygon", points: [[1000, 0], [2000, 800], [2000, 2400], [0, 2400], [0, 800]] });
+  assert.deepStrictEqual(normalizeShape({ kind: "triangle", side_mm: 1600, apex_mm: 900 }, 2000, 2400).points[0], [900, 0]);
+  assert.strictEqual(normalizeShape({ kind: "triangle", apex_mm: 900 }, 2000, 2400).kind, "triangle");
+  assert.ok(shapeText({ shape: house }).startsWith("house shape"));
+  // Проверка контура дала «домик» — голос за многоугольник с точками
+  const a = normalizeSpec({ width_mm: 2000, height_mm: 2400, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  const r = decideShape(a, [a], [normalizeProbe({ outline: "polygon", sizes: { side_mm: 1600 } }), normalizeProbe({ outline: "polygon", sizes: { side_mm: 1600 } })], [2000, 2400, 1600]);
+  assert.strictEqual(r.shape.points.length, 5);
+});
