@@ -531,3 +531,42 @@ test("форма «домик»: многоугольник по высоте б
   const r = decideShape(a, [a], [normalizeProbe({ outline: "polygon", sizes: { side_mm: 1600 } }), normalizeProbe({ outline: "polygon", sizes: { side_mm: 1600 } })], [2000, 2400, 1600]);
   assert.strictEqual(r.shape.points.length, 5);
 });
+
+test("форма: голоса разошлись → вопрос-выбор решает; «многоугольник» без точек вид почти не решает", async () => {
+  const { shapeConflict, shapeTally } = await import("../src/index.js");
+  const sl = normalizeSpec({ width_mm: 1800, height_mm: 2100, shape: { kind: "slope", left_mm: 1500, right_mm: 2100 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  const tr = normalizeSpec({ width_mm: 1800, height_mm: 2100, shape: { kind: "trapezoid", top_mm: 1500, bottom_mm: 1800 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  const probes = [normalizeProbe({ outline: "polygon" }), normalizeProbe({ outline: "polygon" })];
+  const kinds = shapeConflict(tr, [tr, sl], probes);
+  assert.deepStrictEqual(kinds.slice(0, 2).sort(), ["slope", "trapezoid"]);
+  const r = decideShape(tr, [tr, sl], probes, [1800, 2100, 1500], ["slope", "slope"]);
+  assert.strictEqual(r.shape.kind, "slope");
+  assert.deepStrictEqual(shapeNumbers(r.shape), [1500, 2100]);
+  assert.ok(r.votes.endsWith("choice:slope,choice:slope"));
+  // Явное большинство — без вопроса
+  const a = rectRead(2700, 1450);
+  assert.strictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "trapezoid", sizes: { top_mm: 2700, bottom_mm: 1500 } }), normalizeProbe({ outline: "trapezoid" })]), null);
+  // Прямоугольник — без вопроса
+  assert.strictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "rect" }), normalizeProbe({ outline: "rect" })]), null);
+  assert.ok(shapeTally([{ kind: "polygon", shape: null, src: "probe" }], false).polygon === 0.5);
+});
+
+test("analyze: голоса за вид разошлись → обе модели отвечают на вопрос-выбор", async () => {
+  const { default: worker } = await import("../src/index.js");
+  const calls = [];
+  const base = { numbers: ["2400", "1600", "1200"], width_mm: 2400, height_mm: 1600, product: "window", confidence: 0.8,
+    layout: { split: "columns", sections: [{ size_mm: 600, cells: [{ opening: "fixed" }] }, { size_mm: 1200, cells: [{ opening: "turn", hinge: "left" }] }, { size_mm: 600, cells: [{ opening: "fixed" }] }] } };
+  const env = { AI: { run: async (model, input) => {
+    const text = input.messages[1].content[0].text;
+    if (text.startsWith("Look only at the OUTER")) { calls.push("choice"); assert.ok(text.includes("1) ") && text.includes("2) ")); const opts = text.split("\n").filter((l) => /^\d\)/.test(l)); return { response: { answer: opts.findIndex((l) => l.includes("trapezoid")) + 1 } }; }
+    if (text.startsWith("Look ONLY")) { calls.push("probe"); return { response: { outline: "rect", vertical_lines: 2, horizontal_lines: 0, panes: 3 } }; }
+    calls.push("read");
+    const tri = model.includes("gemma") ? { kind: "triangle", apex_mm: 1200 } : { kind: "trapezoid", top_mm: 1200, bottom_mm: 2400 };
+    return { response: { ...base, shape: tri } };
+  } } };
+  const img = Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString("base64");
+  const out = await (await worker.fetch(new Request("https://x/analyze", { method: "POST", body: JSON.stringify({ image: img }) }), env)).json();
+  assert.strictEqual(calls.filter((c) => c === "choice").length, 2);
+  assert.strictEqual(out.spec.shape.kind, "trapezoid");
+  assert.deepStrictEqual(shapeNumbers(out.spec.shape).sort(), [1200, 2400]);
+});

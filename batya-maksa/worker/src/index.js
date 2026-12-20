@@ -342,6 +342,58 @@ export function normalizeProbe(p) {
 
 const SHAPE_ORDER = ["arch", "triangle", "trapezoid", "slope", "polygon"];
 
+const KIND_TEXT = {
+  rect: "rectangle — four right angles",
+  arch: "arch — a rounded (curved) top",
+  triangle: "triangle — exactly three corners: the slanted sides meet at a point on top, NO vertical sides and NO flat top",
+  trapezoid: "trapezoid — a flat horizontal top and a flat bottom of different length, BOTH sides slanted",
+  slope: "sloped top — BOTH sides vertical but of different height, one straight slanted top edge",
+  polygon: "house or other polygon — e.g. vertical sides with a pointed gable top (five corners), or cut corners",
+};
+
+/** Короткий вопрос-выбор, когда голоса за вид фигуры разошлись: сравнивать модели умеют лучше, чем описывать. */
+export const SHAPE_CHOICE_PROMPT = (kinds) => `Look only at the OUTER OUTLINE of the main window/door drawing on this sheet (ignore dimension lines, text and the lines inside the frame). Which description fits the outline best?
+${kinds.map((k, i) => `${i + 1}) ${KIND_TEXT[k]}`).join("\n")}
+Answer with JSON only: {"answer": <number of the description>}`;
+
+async function runShapeChoice(env, model, dataUri, kinds) {
+  const input = {
+    messages: [
+      { role: "system", content: "You look at window/door sketches and reply with JSON only." },
+      { role: "user", content: [{ type: "text", text: SHAPE_CHOICE_PROMPT(kinds) }, { type: "image_url", image_url: { url: dataUri } }] },
+    ],
+    max_tokens: 60,
+    temperature: 0,
+  };
+  Object.assign(input, MODEL_EXTRA[model] || {});
+  const res = await env.AI.run(model, input);
+  const raw = res && typeof res.response === "object" && res.response !== null ? res.response : responseText(res);
+  let n = null;
+  try { n = parseNum(extractJson(raw).answer); } catch { const m = String(raw).match(/\d/); n = m ? Number(m[0]) : null; }
+  return n >= 1 && n <= kinds.length ? kinds[n - 1] : null;
+}
+
+/** Голоса за вид фигуры: многоугольник без точек — лишь «какая-то фигура», вид он почти не решает. */
+export function shapeTally(shaped, archCue) {
+  const tally = {};
+  for (const v of shaped) {
+    const w = v.src === "choice" ? 1.5 : v.kind === "polygon" && !(v.shape && v.shape.kind === "polygon") ? 0.5 : v.src === "read" ? 1.1 : 1;
+    tally[v.kind] = (tally[v.kind] || 0) + w;
+  }
+  if (archCue) tally.arch = (tally.arch || 0) + 2;
+  return tally;
+}
+
+/** Виды фигуры, между которыми надо выбрать (голоса разошлись), или null. */
+export function shapeConflict(best, specs, probes) {
+  const { shaped, isShaped, archCue } = shapeVotes(best, specs, probes);
+  if (!isShaped) return null;
+  const tally = shapeTally(shaped, archCue);
+  const kinds = Object.keys(tally).sort((a, b) => tally[b] - tally[a]);
+  if (kinds.length < 2 || tally[kinds[0]] - tally[kinds[1]] >= 1) return null;
+  return kinds.slice(0, 3);
+}
+
 /** Форму с одного прочтения переносим на общие размеры итоговой схемы. */
 export function scaleShape(sh, w0, h0, W, H) {
   if (!sh) return null;
@@ -369,7 +421,7 @@ export function shapeNumbers(sh) {
  * («услуга гиба», «за сложность», углы в градусах). Модели чаще не замечают фигуру, чем выдумывают её,
  * поэтому фигура ставится уже при двух голосах из четырёх (или одном голосе + надписи).
  */
-export function decideShape(best, specs, probes, numbers) {
+function shapeVotes(best, specs, probes, choices) {
   const W = best.width_mm, H = best.height_mm;
   const text = [best, ...specs].flatMap(clauses).join(" ");
   const archCue = /гиб|(^|[^а-яё])арк|арочн|\barch/.test(text);
@@ -381,18 +433,22 @@ export function decideShape(best, specs, probes, numbers) {
     const sh = pr.outline === "rect" ? null : normalizeShape({ kind: pr.outline, ...pr.sizes }, W, H);
     votes.push({ kind: sh ? sh.kind : pr.outline, shape: sh, src: "probe" });
   }
-  const shaped = votes.filter((v) => v.kind !== "rect");
-  const rectVotes = votes.length - shaped.length;
-  const summary = votes.map((v) => `${v.src}:${v.kind}`).join(",");
+  for (const k of choices || []) if (k) votes.push({ kind: k, shape: null, src: "choice" });
+  const shaped = votes.filter((v) => v.kind !== "rect" && v.src !== "choice");
   const isShaped = shaped.length >= 2 || (shaped.length >= 1 && shapeCue) || archCue;
+  return { votes, shaped: votes.filter((v) => v.kind !== "rect"), rectVotes: votes.filter((v) => v.kind === "rect" && v.src !== "choice").length, isShaped, archCue };
+}
+
+export function decideShape(best, specs, probes, numbers, choices) {
+  const W = best.width_mm, H = best.height_mm;
+  const { votes, shaped, rectVotes, isShaped, archCue } = shapeVotes(best, specs, probes, choices);
+  const summary = votes.map((v) => `${v.src}:${v.kind}`).join(",");
   if (!isShaped) {
     // Одно прочтение увидело фигуру, а остальные (не меньше трёх) — прямоугольник: скорее всего показалось
     return { shape: best.shape && rectVotes < 3 ? best.shape : null, votes: summary };
   }
-  const tally = {};
-  for (const v of shaped) tally[v.kind] = (tally[v.kind] || 0) + (v.src === "read" ? 1.1 : 1);
-  if (archCue) tally.arch = (tally.arch || 0) + 2;
-  const kinds = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || SHAPE_ORDER.indexOf(a) - SHAPE_ORDER.indexOf(b));
+  const tally = shapeTally(shaped, archCue);
+  const kinds = Object.keys(tally).filter((k) => k !== "rect").sort((a, b) => tally[b] - tally[a] || SHAPE_ORDER.indexOf(a) - SHAPE_ORDER.indexOf(b));
   const fit = (sh) => shapeNumbers(sh).filter((n) => (numbers || []).includes(n)).length;
   for (const kind of kinds) {
     if (best.shape && best.shape.kind === kind) return { shape: best.shape, votes: summary };
@@ -559,8 +615,12 @@ async function analyze(env, imageB64) {
   const [pa, pb] = await withTimeout(probes, 15000).catch(() => [null, null]);
   const probe = agreeProbes(pa, pb);
   let best = reconcile(specs, probe, agreed);
-  // Форма — отдельным голосованием (прочтения + проверки контура + надписи на чертеже)
-  const voted = decideShape(best, specs, [pa, pb], agreed);
+  // Форма — отдельным голосованием (прочтения + проверки контура + надписи на чертеже).
+  // Голоса за вид разошлись — короткий вопрос-выбор обеим моделям (≈5–10 с).
+  let choices = [];
+  const conflict = shapeConflict(best, specs, [pa, pb]);
+  if (conflict) choices = await withTimeout(Promise.all([m1, m2].map((m) => runShapeChoice(env, m, dataUri, conflict).catch(() => null))), 20000).catch(() => []);
+  const voted = decideShape(best, specs, [pa, pb], agreed, choices);
   best = postFix(withShape(best, voted.shape));
   // Сложное изделие (много частей, фигура, пары створок, сомнения) или расхождение с проверкой контура и линий —
   // второй проход: модель видит фото, оба прочтения и конкретные проблемы и исправляет схему.
@@ -580,8 +640,8 @@ async function analyze(env, imageB64) {
     }
   }
   // Второй проход мог поменять общие размеры — пересчитываем форму на них, но голоса те же
-  best = postFix(withShape(best, decideShape(best, specs, [pa, pb], agreed).shape));
-  return { ...best, refine, ...(probe ? { probe } : {}), shape_votes: voted.votes, ms: Date.now() - started };
+  best = postFix(withShape(best, decideShape(best, specs, [pa, pb], agreed, choices).shape));
+  return { ...best, refine, ...(probe ? { probe } : {}), shape_votes: voted.votes, probes: [pa, pb].map((x) => (x ? "ok" : "no")).join(","), ms: Date.now() - started };
 }
 
 /** Схема с другой формой (null — прямоугольник). */
