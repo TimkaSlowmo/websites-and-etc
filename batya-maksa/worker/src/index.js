@@ -252,7 +252,7 @@ Return JSON only:
    "apex_mm" — triangle: distance from the left end of the bottom edge to the point right under the apex,
    "top_mm", "bottom_mm" — trapezoid: length of the top edge and of the bottom edge,
    "left_mm", "right_mm" — sloped top: height of the left side and of the right side,
-   "side_mm" — "house" shape: height of the vertical sides (below the pointed top)}
+   "side_mm" — "house" shape only (it has VERTICAL side walls under the pointed top): height of those walls; a triangle has no walls, so null}
 Outline kinds: "arch" = rounded (curved) top; "triangle" = exactly three corners, NO vertical sides; "trapezoid" = top and bottom edges are horizontal but of different length, the sides are slanted; "slope" = vertical sides of different height and a slanted straight top; "polygon" = any other shape with straight edges: a "house" (rectangle with a pointed gable top — five corners), cut corners, more corners.`;
 const PROBE_SCHEMA = {
   type: "object",
@@ -345,10 +345,10 @@ const SHAPE_ORDER = ["arch", "triangle", "trapezoid", "slope", "polygon"];
 const KIND_TEXT = {
   rect: "rectangle — four right angles",
   arch: "arch — a rounded (curved) top",
-  triangle: "triangle — exactly three corners: the slanted sides meet at a point on top, NO vertical sides and NO flat top",
+  triangle: "triangle — exactly three corners: two slanted sides go from the top point all the way down to the two bottom corners; NO vertical side walls, NO flat top",
   trapezoid: "trapezoid — a flat horizontal top and a flat bottom of different length, BOTH sides slanted",
   slope: "sloped top — BOTH sides vertical but of different height, one straight slanted top edge",
-  polygon: "house or other polygon — e.g. vertical sides with a pointed gable top (five corners), or cut corners",
+  polygon: "house or other polygon — e.g. vertical side walls going down to the bottom with a pointed gable roof on top (five corners), or cut corners",
 };
 
 /** Короткий вопрос-выбор, когда голоса за вид фигуры разошлись: сравнивать модели умеют лучше, чем описывать. */
@@ -377,7 +377,8 @@ async function runShapeChoice(env, model, dataUri, kinds) {
 export function shapeTally(shaped, archCue) {
   const tally = {};
   for (const v of shaped) {
-    const w = v.src === "choice" ? 1.5 : v.kind === "polygon" && !(v.shape && v.shape.kind === "polygon") ? 0.5 : v.src === "read" ? 1.1 : 1;
+    // Полное прочтение внимательнее короткой проверки; ответ на вопрос-выбор — сильнее всего
+    const w = v.src === "choice" ? 1.5 : v.kind === "polygon" && !(v.shape && v.shape.kind === "polygon") ? 0.5 : v.src === "read" ? 1.25 : 1;
     tally[v.kind] = (tally[v.kind] || 0) + w;
   }
   if (archCue) tally.arch = (tally.arch || 0) + 2;
