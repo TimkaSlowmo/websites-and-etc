@@ -113,7 +113,7 @@ Return ONLY a JSON object, no markdown:
          "inward": false if this cell opens outward ("наружу", dashed opening lines), else true,
          "leaves": 2 if TWO leaves (sashes) open side by side in this one cell — double door / French window; else 1,
          "joint": two leaves only — "shtulp" if they meet without a fixed bar (a narrow double line between them), "impost" if a fixed bar separates them,
-         "active": two leaves only — "left" or "right": the leaf with the handle ("актив."); the other one is passive ("пассив."),
+         "active": two leaves only — "left" or "right": the leaf with the handle ("актив."); the other one is passive ("пассив."); these labels are often written INSIDE the leaves,
          "parts": [ cells ] — ONLY if this cell itself is divided by a short line that runs ACROSS it (perpendicular to the cells), e.g. in "rows" the right part of a row split into an upper sash and a lower fixed panel; parts sizes run along the other direction and add up to the cell's extent; otherwise omit
       } ]
    } ]
@@ -143,7 +143,7 @@ How to read the layout:
 - Dimension chains are written along the edges; section sizes must add up to the width (columns) or height (rows), cell sizes must add up to the other dimension, part sizes must add up to their cell. Use EVERY written dimension: each one is a section, a cell, a part, an arch rise or an overall size.
 - Diagonal lines inside a pane are NEVER divisions — they are always opening symbols, even when drawn roughly or overlapping.
 - An opening symbol belongs to the pane whose two CORNERS the lines start from. Its apex lies on the opposite edge of that same pane — when that edge is a mullion, the apex touches the mullion, but the symbol still belongs to the pane with the corners, not to the neighbouring pane.
-- Opening symbols: two lines from the corners of a pane meeting at a point (apex). The apex points to the HANDLE side, the hinges are on the opposite side. Apex at the left or right edge → "turn", hinge on the other side. Apex at the top edge → "tilt", hinge "bottom". Apex at the bottom edge → "top_hung", hinge "top". A side apex AND a top apex in one pane → "tilt_turn", hinge = the side hinge. No lines → "fixed", hinge "none". Arrows → "slide". Small rectangles on the frame are hinges and handles.
+- Opening symbols: two lines from the corners of a pane meeting at a point (apex). The apex points to the HANDLE side, the hinges are on the opposite side. Apex at the left or right edge → "turn", hinge on the other side. Apex at the top edge → "tilt", hinge "bottom". Apex at the bottom edge → "top_hung", hinge "top". A side apex AND a top apex in one pane → "tilt_turn", hinge = the side hinge: count the lines in every pane — 2 lines meeting at one point → turn / tilt / top_hung, 4 lines (two meeting at a side, two from the bottom corners meeting at the top) → tilt_turn. No lines → "fixed", hinge "none". Arrows → "slide". Small rectangles on the frame are hinges and handles.
 - A cell that reaches the floor in a door product and opens is a door leaf ("door": true).
 - Notes like "услуга гиба", "за сложность", product codes (F0004, V0007…) — put them into "info".
 - Checklists like "1. Высота ✓ 2. Ширина ✓ 3. Система BKT 77 ..." — put every item with its value into "info".
@@ -241,12 +241,15 @@ export const SPEC_SCHEMA = {
 };
 
 /** Короткий вопрос только про контур и линии — дешёвый (≈20–50 нейронов), идёт параллельно с основным чтением. */
-export const PROBE_PROMPT = `Look ONLY at the outer outline and the straight lines of the main drawing on this sheet. Ignore all text, numbers, dimension lines and arrows, opening symbols (diagonal lines inside panes) and cut-off parts of other sketches at the edges of the photo.
+export const PROBE_PROMPT = `Look ONLY at the outer outline and the straight lines of the main drawing on this sheet. Ignore all text, numbers, dimension lines and arrows, opening symbols (diagonal lines inside panes) and cut-off parts of other sketches at the edges of the photo. The outline is the OUTER FRAME line: a rectangular frame with a triangle of diagonal lines drawn inside a pane is still "rect"; a photo taken at a slight angle does not make a rectangle a trapezoid.
 Return JSON only:
 {"outline": one of ${JSON.stringify(SHAPES)} — "rect" only if the outline is a plain rectangle with four right angles,
  "vertical_lines": how many vertical lines INSIDE the frame run all the way from the top edge to the bottom edge (do not count the outer frame, do not count shorter lines),
  "horizontal_lines": how many horizontal lines INSIDE the frame run all the way from the left edge to the right edge (do not count the outer frame, do not count shorter lines),
  "panes": how many separate glass areas (closed areas between lines) there are in total,
+ "tilt_turn_panes": how many panes have a tilt-and-turn symbol (4 lines: two meeting at a side AND two from the bottom corners meeting at the top),
+ "turn_panes": how many panes have only a side-hung symbol (2 lines meeting at the left or right edge),
+ "active_leaf": "left" or "right" — ONLY if two leaves next to each other are labelled "актив." and "пассив." (or "акт." / "пас.", "активная" / "пассивная"): the side of the leaf labelled "актив."; otherwise null,
  "sizes": the outline sizes in mm taken from the dimensions written on the drawing (null if not written or not applicable):
    "rise_mm" — arch: height of the curved top part (from the line where the curve starts up to its highest point),
    "apex_mm" — triangle: distance from the left end of the bottom edge to the point right under the apex,
@@ -261,6 +264,9 @@ const PROBE_SCHEMA = {
     vertical_lines: { type: "integer" },
     horizontal_lines: { type: "integer" },
     panes: { type: "integer" },
+    active_leaf: { type: ["string", "null"], enum: ["left", "right", null] },
+    tilt_turn_panes: { type: "integer" },
+    turn_panes: { type: "integer" },
     sizes: {
       type: "object",
       properties: Object.fromEntries(["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm", "side_mm"].map((k) => [k, { type: ["number", "null"] }])),
@@ -337,7 +343,8 @@ export function normalizeProbe(p) {
     const n = parseNum(raw[k]);
     if (n !== null && Number.isFinite(n) && n > 0) sizes[k] = n;
   }
-  return { outline: SHAPES.includes(o) ? o : null, v: int(p.vertical_lines), h: int(p.horizontal_lines), panes: int(p.panes), sizes };
+  const act = String(p.active_leaf || "").toLowerCase();
+  return { outline: SHAPES.includes(o) ? o : null, v: int(p.vertical_lines), h: int(p.horizontal_lines), panes: int(p.panes), sizes, active: act === "left" || act === "right" ? act : null, tt: int(p.tilt_turn_panes), turn: int(p.turn_panes) };
 }
 
 const SHAPE_ORDER = ["arch", "triangle", "trapezoid", "slope", "polygon"];
@@ -387,10 +394,13 @@ export function shapeTally(shaped, archCue) {
 
 /** Виды фигуры, между которыми надо выбрать (голоса разошлись), или null. */
 export function shapeConflict(best, specs, probes) {
-  const { shaped, isShaped, archCue } = shapeVotes(best, specs, probes);
-  if (!isShaped) return null;
+  const { shaped, archCue, score } = shapeVotes(best, specs, probes);
+  if (score < 1) return null;
   const tally = shapeTally(shaped, archCue);
-  const kinds = Object.keys(tally).sort((a, b) => tally[b] - tally[a]);
+  const kinds = Object.keys(tally).filter((k) => k !== "rect").sort((a, b) => tally[b] - tally[a] || SHAPE_ORDER.indexOf(a) - SHAPE_ORDER.indexOf(b));
+  if (!kinds.length) return null;
+  // Сомнение «фигура или прямоугольник» — спрашиваем с прямоугольником (но не при надписи «гиб» — это арка)
+  if (score < 2.5 && !archCue) return ["rect", ...kinds.slice(0, 3)];
   if (kinds.length < 2 || tally[kinds[0]] - tally[kinds[1]] >= 1) return null;
   return kinds.slice(0, 3);
 }
@@ -435,9 +445,16 @@ function shapeVotes(best, specs, probes, choices) {
     votes.push({ kind: sh ? sh.kind : pr.outline, shape: sh, src: "probe" });
   }
   for (const k of choices || []) if (k) votes.push({ kind: k, shape: null, src: "choice" });
-  const shaped = votes.filter((v) => v.kind !== "rect" && v.src !== "choice");
-  const isShaped = shaped.length >= 2 || (shaped.length >= 1 && shapeCue) || archCue;
-  return { votes, shaped: votes.filter((v) => v.kind !== "rect"), rectVotes: votes.filter((v) => v.kind === "rect" && v.src !== "choice").length, isShaped, archCue };
+  // Вес голоса «фигура»: конкретный вид (с размерами) — 1, «какой-то многоугольник» без точек — 0,4
+  // (модели путают значок открывания — треугольник внутри стекла — и перспективу фото с контуром)
+  const weight = (v) => (v.kind === "polygon" && !(v.shape && v.shape.kind === "polygon") ? 0.4 : 1);
+  const score = votes.filter((v) => v.kind !== "rect" && v.src !== "choice").reduce((n, v) => n + weight(v), 0) + (shapeCue && !archCue ? 1 : 0);
+  const asked = votes.filter((v) => v.src === "choice");
+  const askedRect = asked.filter((v) => v.kind === "rect").length;
+  const askedShape = asked.length - askedRect;
+  // Уверенно (≥2,5) — фигура; сомнительно (1…2,5) — решает вопрос-выбор (с вариантом «прямоугольник»); без вопроса — порог 2
+  const isShaped = archCue || score >= 2.5 || (asked.length ? askedShape > askedRect && score + askedShape >= 2 : score >= 2);
+  return { votes, shaped: votes.filter((v) => v.kind !== "rect"), rectVotes: votes.filter((v) => v.kind === "rect" && v.src !== "choice").length, isShaped, archCue, score };
 }
 
 export function decideShape(best, specs, probes, numbers, choices) {
@@ -622,7 +639,7 @@ async function analyze(env, imageB64) {
   const conflict = shapeConflict(best, specs, [pa, pb]);
   if (conflict) choices = await withTimeout(Promise.all([m1, m2].map((m) => runShapeChoice(env, m, dataUri, conflict).catch(() => null))), 20000).catch(() => []);
   const voted = decideShape(best, specs, [pa, pb], agreed, choices);
-  best = postFix(withShape(best, voted.shape));
+  best = applyOpeningCounts(applyActiveLeaf(postFix(withShape(best, voted.shape)), [pa, pb]), [pa, pb]);
   // Сложное изделие (много частей, фигура, пары створок, сомнения) или расхождение с проверкой контура и линий —
   // второй проход: модель видит фото, оба прочтения и конкретные проблемы и исправляет схему.
   // Исправление берём, только если оно объективно лучше (больше совпадений с проверкой, больше выписанных размеров на месте).
@@ -641,8 +658,42 @@ async function analyze(env, imageB64) {
     }
   }
   // Второй проход мог поменять общие размеры — пересчитываем форму на них, но голоса те же
-  best = postFix(withShape(best, decideShape(best, specs, [pa, pb], agreed, choices).shape));
+  best = applyOpeningCounts(applyActiveLeaf(postFix(withShape(best, decideShape(best, specs, [pa, pb], agreed, choices).shape)), [pa, pb]), [pa, pb]);
   return { ...best, refine, ...(probe ? { probe } : {}), shape_votes: voted.votes, probes: [pa, pb].map((x) => (x ? "ok" : "no")).join(","), ms: Date.now() - started };
+}
+
+/** Подпись «актив.» внутри створки (по проверке): если пара одна и проверки не спорят — ставим активную сторону. */
+export function applyActiveLeaf(spec, probes) {
+  const said = (probes || []).map((p) => p && p.active).filter(Boolean);
+  if (!said.length || new Set(said).size > 1) return spec;
+  const out = JSON.parse(JSON.stringify(spec));
+  const pairs = cellRects(out).filter((r) => r.c.leaves === 2);
+  if (pairs.length !== 1) return spec;
+  pairs[0].c.active = said[0];
+  return out;
+}
+
+/**
+ * Поворотная или поворотно-откидная: модели часто не замечают «крышу» из двух линий снизу вверх.
+ * Если обе проверки насчитали одинаково и разница однозначна (все оконные поворотные → поворотно-откидные
+ * или наоборот) — исправляем. Двери не трогаем.
+ */
+export function applyOpeningCounts(spec, probes) {
+  const [a, b] = probes || [];
+  if (!a || !b || a.tt === null || a.tt !== b.tt) return spec;
+  const T = a.tt;
+  const out = JSON.parse(JSON.stringify(spec));
+  const win = cellRects(out).map((r) => r.c).filter((c) => !c.door);
+  const leaves = (c) => (c.leaves === 2 ? 2 : 1);
+  const tt = win.filter((c) => c.opening === "tilt_turn");
+  const turn = win.filter((c) => c.opening === "turn");
+  const t = tt.reduce((n, c) => n + leaves(c), 0);
+  const u = turn.reduce((n, c) => n + leaves(c), 0);
+  if (t < T && u === T - t && (a.turn === null || a.turn === b.turn)) turn.forEach((c) => { c.opening = "tilt_turn"; });
+  else if (t > T && T === 0 && a.turn !== null && a.turn === b.turn && a.turn >= t) tt.forEach((c) => { c.opening = "turn"; });
+  else return spec;
+  if (out.sashes) out.sashes = legacySashes(out.layout);
+  return out;
 }
 
 /** Схема с другой формой (null — прямоугольник). */
@@ -765,6 +816,14 @@ export function postFix(spec) {
     // Только если пара одна — иначе непонятно, к каким створкам относится надпись
     if (found.length === 1) found[0]();
   }
+  // Дверь — только высокая створка: ниже 1600 мм это окно; пара и высокая поворотная створка у пола в дверном изделии — дверные
+  const H0 = s.height_mm;
+  for (const r of cellRects(s)) {
+    const c = r.c;
+    if (c.door && r.h < 1600) c.door = false;
+    if (s.product === "door" && !c.door && c.opening === "turn" && r.h >= 1700 && Math.abs(r.y + r.h - H0) <= 20) c.door = true;
+  }
+  if (s.product === "door" && !cellRects(s).some((r) => r.c.door) && H0 < 1700) s.product = "window";
   // Фасадная система
   if ((s.product === "window" || s.product === "balcony_block") && /\bbkf\b|\bbkf\s*\d/.test(`${s.system} ${words.join(" ")}`.toLowerCase())) s.product = "facade";
   // Арка: верхний ряд высотой со стрелку — глухой (кроме откидной фрамуги)

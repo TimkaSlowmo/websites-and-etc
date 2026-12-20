@@ -24,10 +24,15 @@ class PricingTest {
         }
     }
 
-    @Test fun matchesReferenceCalculation() {
-        val text = javaClass.classLoader!!.getResource("test-cases.json").readText()
+    @Test fun matchesReferenceCalculation() = checkCases("test-cases.json", 19)
+
+    /** 118 изделий всех видов (tools/variants.py): прямоугольные, двери, арки, треугольники, трапеции, скосы, «домики», фасады BKF 50. */
+    @Test fun matchesVariants() = checkCases("variants.json", 121)
+
+    private fun checkCases(file: String, count: Int) {
+        val text = javaClass.classLoader!!.getResource(file).readText()
         val cases = JSONArray(text)
-        assertEquals(19, cases.length())
+        assertEquals(count, cases.length())
         for (i in 0 until cases.length()) {
             val t = cases.getJSONObject(i)
             val offer = t.getJSONObject("offer")

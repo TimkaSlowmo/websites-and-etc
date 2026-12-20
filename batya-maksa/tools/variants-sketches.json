@@ -1,0 +1,6637 @@
+[
+ {
+  "name": "Окно глухое 1000×1200",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 1200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно поворотное левое 700×1400",
+  "spec": {
+   "width_mm": 700,
+   "height_mm": 1400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно поворотно-откидное правое 800×1500",
+  "spec": {
+   "width_mm": 800,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно откидное 900×600",
+  "spec": {
+   "width_mm": 900,
+   "height_mm": 600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "tilt",
+        "hinge": "bottom",
+        "size_mm": 600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно верхнеподвесное 1000×700",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 700,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "top_hung",
+        "hinge": "top",
+        "size_mm": 700
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно 2 части: глухая + п/о",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 1400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     },
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно 3 части: п/о, глухая, п/о",
+  "spec": {
+   "width_mm": 2100,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1500
+       }
+      ]
+     },
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     },
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно 3 части разной ширины",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "size_mm": 1500
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     },
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно 4 части",
+  "spec": {
+   "width_mm": 3200,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно с фрамугой откидной сверху",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "tilt",
+        "hinge": "bottom",
+        "size_mm": 1200
+       }
+      ]
+     },
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно с фрамугой и двумя створками",
+  "spec": {
+   "width_mm": 1600,
+   "height_mm": 2100,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "size_mm": 800
+       },
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 800
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно-сетка 2×3",
+  "spec": {
+   "width_mm": 2700,
+   "height_mm": 1800,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 900
+       },
+       {
+        "opening": "tilt",
+        "hinge": "bottom",
+        "size_mm": 900
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 900
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 900
+       },
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 900
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 900
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно: колонка из двух ячеек (створка над глухой)",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 2200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2200
+       }
+      ]
+     },
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "size_mm": 1500,
+        "hinge": "left"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно: ячейка ряда разделена поперёк",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 2200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none",
+        "parts": [
+         {
+          "opening": "tilt_turn",
+          "size_mm": 1100,
+          "hinge": "left"
+         },
+         {
+          "opening": "fixed",
+          "size_mm": 500,
+          "hinge": "none"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно: ячейка колонки разделена поперёк",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 2200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 600,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1600,
+        "hinge": "none",
+        "parts": [
+         {
+          "opening": "tilt_turn",
+          "size_mm": 700,
+          "hinge": "left"
+         },
+         {
+          "opening": "fixed",
+          "size_mm": 700,
+          "hinge": "none"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно со штульпом, активная правая",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1400,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "левая пассив., правая актив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно со штульпом, активная левая",
+  "spec": {
+   "width_mm": 1300,
+   "height_mm": 1400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1300,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "left",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "актив. слева",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно две створки с импостом",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 1400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1400,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "leaves": 2,
+        "joint": "impost",
+        "active": "right",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно: штульп + глухая сбоку",
+  "spec": {
+   "width_mm": 2200,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1400,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right",
+        "size_mm": 1500
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Раздвижное окно 2 створки",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "slide",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "slide",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно 3 шт, материалы",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 3,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 750,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     },
+     {
+      "size_mm": 750,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно двухцветное",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 1400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "ral9016",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно, заполнение 40 мм",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 40,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Окно, заполнение 24 мм",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 750,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 750,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 24,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь одностворчатая наружу, петли слева",
+  "spec": {
+   "width_mm": 900,
+   "height_mm": 2100,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь одностворчатая наружу, петли справа",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "door": true,
+        "inward": false,
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь с фрамугой наружу",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2700,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     },
+     {
+      "size_mm": 2200,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь с боковой глухой частью наружу",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "door": true,
+        "inward": false,
+        "size_mm": 2200
+       }
+      ]
+     },
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая штульп наружу, активная правая",
+  "spec": {
+   "width_mm": 1600,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "пасив. / актив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая штульп наружу, активная левая",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 2100,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "left",
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "актив. / пассив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая с импостом наружу",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "leaves": 2,
+        "joint": "impost",
+        "active": "right",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая с фрамугой наружу",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2700,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1800
+       }
+      ]
+     },
+     {
+      "size_mm": 2200,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right",
+        "size_mm": 1800
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "пассив. актив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая с фрамугой и боковыми наружу",
+  "spec": {
+   "width_mm": 3000,
+   "height_mm": 2700,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     },
+     {
+      "size_mm": 2200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none"
+       },
+       {
+        "opening": "turn",
+        "size_mm": 1600,
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь под ключ с монтажом наружу",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2100,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": true
+  }
+ },
+ {
+  "name": "Дверь одностворчатая внутрь, петли слева",
+  "spec": {
+   "width_mm": 900,
+   "height_mm": 2100,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь одностворчатая внутрь, петли справа",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "door": true,
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь с фрамугой внутрь",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2700,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     },
+     {
+      "size_mm": 2200,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь с боковой глухой частью внутрь",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "door": true,
+        "size_mm": 2200
+       }
+      ]
+     },
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая штульп внутрь, активная правая",
+  "spec": {
+   "width_mm": 1600,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "пасив. / актив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая штульп внутрь, активная левая",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 2100,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "left",
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "актив. / пассив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая с импостом внутрь",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2200,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "leaves": 2,
+        "joint": "impost",
+        "active": "right",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая с фрамугой внутрь",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2700,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1800
+       }
+      ]
+     },
+     {
+      "size_mm": 2200,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right",
+        "size_mm": 1800
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "пассив. актив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь двухстворчатая с фрамугой и боковыми внутрь",
+  "spec": {
+   "width_mm": 3000,
+   "height_mm": 2700,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     },
+     {
+      "size_mm": 2200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none"
+       },
+       {
+        "opening": "turn",
+        "size_mm": 1600,
+        "hinge": "left",
+        "door": true,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь под ключ с монтажом внутрь",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2100,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": true
+  }
+ },
+ {
+  "name": "Балконный блок: дверь + окно",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 2200,
+   "product": "balcony_block",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "door": true,
+        "size_mm": 2200
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 800,
+        "hinge": "none"
+       },
+       {
+        "opening": "tilt_turn",
+        "size_mm": 1400,
+        "hinge": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Дверь 2 шт",
+  "spec": {
+   "width_mm": 900,
+   "height_mm": 2100,
+   "product": "door",
+   "quantity": 2,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка 1400×2600, стрелка 500, под ней 2 части",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 2600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     },
+     {
+      "size_mm": 2100,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 700,
+        "hinge": "none",
+        "parts": [
+         {
+          "opening": "tilt_turn",
+          "size_mm": 1500,
+          "hinge": "right"
+         },
+         {
+          "opening": "fixed",
+          "size_mm": 600,
+          "hinge": "none"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 500
+   }
+  },
+  "notes": "услуга гиба",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка 1200×2000, стрелка 300, одна створка",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 300,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     },
+     {
+      "size_mm": 1700,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 300
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Полуциркульная арка 1200×1800 (стрелка 600)",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 1800,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "size_mm": 600
+       },
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "size_mm": 600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 600
+   }
+  },
+  "notes": "за сложность",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка без фрамуги, вся глухая",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 250
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка 3 колонки",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 2200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2200
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 2200
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 400
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка с откидной фрамугой",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 2200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 400,
+      "cells": [
+       {
+        "opening": "tilt",
+        "hinge": "bottom",
+        "size_mm": 1500
+       }
+      ]
+     },
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 400
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арочная дверь наружу",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2400,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     },
+     {
+      "size_mm": 1900,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "inward": false,
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": false,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 500
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арочная дверь двухстворчатая внутрь",
+  "spec": {
+   "width_mm": 1600,
+   "height_mm": 2600,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 600
+   }
+  },
+  "notes": "пассив. актив.",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка, гиб выключен",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 400
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false,
+   "bending_off": true
+  }
+ },
+ {
+  "name": "Арка, сложность выключена",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 400
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false,
+   "complexity_off": true
+  }
+ },
+ {
+  "name": "Арка, всё выключено",
+  "spec": {
+   "width_mm": 1400,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 400
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false,
+   "complexity_off": true,
+   "bending_off": true
+  }
+ },
+ {
+  "name": "Пологая арка 2000×1600, стрелка 200",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2000
+       }
+      ]
+     },
+     {
+      "size_mm": 1400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 200
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка под ключ с монтажом",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 400
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": true
+  }
+ },
+ {
+  "name": "Арка: вся створка поворотная (фигурная створка)",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 500
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Арка 2 шт",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 2,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "arch",
+    "rise_mm": 400
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Треугольник 2100×2300, ряд 1600, створка посередине",
+  "spec": {
+   "width_mm": 2100,
+   "height_mm": 2300,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2100
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 810,
+        "hinge": "none"
+       },
+       {
+        "opening": "tilt_turn",
+        "size_mm": 480,
+        "hinge": "left"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 810,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      1050,
+      0
+     ],
+     [
+      2100,
+      2300
+     ],
+     [
+      0,
+      2300
+     ]
+    ]
+   }
+  },
+  "notes": "за сложность",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Треугольник глухой равнобедренный",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 1200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      900,
+      0
+     ],
+     [
+      1800,
+      1200
+     ],
+     [
+      0,
+      1200
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Прямоугольный треугольник (вершина слева)",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      1500,
+      1500
+     ],
+     [
+      0,
+      1500
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Прямоугольный треугольник (вершина справа)",
+  "spec": {
+   "width_mm": 1600,
+   "height_mm": 1000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      1600,
+      0
+     ],
+     [
+      1600,
+      1000
+     ],
+     [
+      0,
+      1000
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Треугольник, вершина смещена",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 1400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 2400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      800,
+      0
+     ],
+     [
+      2400,
+      1400
+     ],
+     [
+      0,
+      1400
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Треугольник с двумя колонками",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      1000,
+      0
+     ],
+     [
+      2000,
+      1600
+     ],
+     [
+      0,
+      1600
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Треугольник с поворотной створкой внизу",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2400
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 800,
+        "hinge": "none"
+       },
+       {
+        "opening": "turn",
+        "size_mm": 800,
+        "hinge": "left"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 800,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      1200,
+      0
+     ],
+     [
+      2400,
+      2000
+     ],
+     [
+      0,
+      2000
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Треугольник, сложность выключена",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 1200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      900,
+      0
+     ],
+     [
+      1800,
+      1200
+     ],
+     [
+      0,
+      1200
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false,
+   "complexity_off": true
+  }
+ },
+ {
+  "name": "Треугольник под ключ",
+  "spec": {
+   "width_mm": 2100,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2100
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1050
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1050
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      1050,
+      0
+     ],
+     [
+      2100,
+      1500
+     ],
+     [
+      0,
+      1500
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": true
+  }
+ },
+ {
+  "name": "Треугольник 3 шт",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 900,
+   "product": "window",
+   "quantity": 3,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 900
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      600,
+      0
+     ],
+     [
+      1200,
+      900
+     ],
+     [
+      0,
+      900
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Высокий узкий треугольник",
+  "spec": {
+   "width_mm": 900,
+   "height_mm": 2500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      450,
+      0
+     ],
+     [
+      900,
+      2500
+     ],
+     [
+      0,
+      2500
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Треугольник: фрамуга и 2 створки",
+  "spec": {
+   "width_mm": 3000,
+   "height_mm": 2400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 3000
+       }
+      ]
+     },
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 750,
+        "hinge": "none"
+       },
+       {
+        "opening": "tilt_turn",
+        "size_mm": 750,
+        "hinge": "left"
+       },
+       {
+        "opening": "tilt_turn",
+        "size_mm": 750,
+        "hinge": "right"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 750,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      1500,
+      0
+     ],
+     [
+      3000,
+      2400
+     ],
+     [
+      0,
+      2400
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция: верх 2700, низ 1500, 3 части",
+  "spec": {
+   "width_mm": 2700,
+   "height_mm": 1450,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1450
+       }
+      ]
+     },
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "size_mm": 1450
+       }
+      ]
+     },
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1450
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      2700,
+      0
+     ],
+     [
+      2100,
+      1450
+     ],
+     [
+      600,
+      1450
+     ]
+    ]
+   }
+  },
+  "notes": "30°",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция с узким верхом 1200/2400",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      600,
+      0
+     ],
+     [
+      1800,
+      0
+     ],
+     [
+      2400,
+      1600
+     ],
+     [
+      0,
+      1600
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция глухая",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      300,
+      0
+     ],
+     [
+      1700,
+      0
+     ],
+     [
+      2000,
+      1000
+     ],
+     [
+      0,
+      1000
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция широкая с узким низом, глухая",
+  "spec": {
+   "width_mm": 3000,
+   "height_mm": 1200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 3000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      3000,
+      0
+     ],
+     [
+      2500,
+      1200
+     ],
+     [
+      500,
+      1200
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция с фрамугой",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2400
+       }
+      ]
+     },
+     {
+      "size_mm": 1400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       },
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      400,
+      0
+     ],
+     [
+      2000,
+      0
+     ],
+     [
+      2400,
+      2000
+     ],
+     [
+      0,
+      2000
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция 4 части",
+  "spec": {
+   "width_mm": 3200,
+   "height_mm": 1800,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1800
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1800
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1800
+       }
+      ]
+     },
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1800
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      600,
+      0
+     ],
+     [
+      2600,
+      0
+     ],
+     [
+      3200,
+      1800
+     ],
+     [
+      0,
+      1800
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция, сложность выключена",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      300,
+      0
+     ],
+     [
+      1700,
+      0
+     ],
+     [
+      2000,
+      1000
+     ],
+     [
+      0,
+      1000
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false,
+   "complexity_off": true
+  }
+ },
+ {
+  "name": "Трапеция под ключ",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      400,
+      0
+     ],
+     [
+      2000,
+      0
+     ],
+     [
+      2400,
+      1600
+     ],
+     [
+      0,
+      1600
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": true
+  }
+ },
+ {
+  "name": "Трапеция-дверь (скошенные бока)",
+  "spec": {
+   "width_mm": 1600,
+   "height_mm": 2300,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 300,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      100,
+      0
+     ],
+     [
+      1500,
+      0
+     ],
+     [
+      1600,
+      2300
+     ],
+     [
+      0,
+      2300
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Трапеция 2 шт",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 1200,
+   "product": "window",
+   "quantity": 2,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      400,
+      0
+     ],
+     [
+      1400,
+      0
+     ],
+     [
+      1800,
+      1200
+     ],
+     [
+      0,
+      1200
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос: левая 1500, правая 2100, 2 части",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2100,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2100
+       }
+      ]
+     },
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "size_mm": 2100
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      600
+     ],
+     [
+      1800,
+      0
+     ],
+     [
+      1800,
+      2100
+     ],
+     [
+      0,
+      2100
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос: левая выше",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1800,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1800
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1800
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      2000,
+      600
+     ],
+     [
+      2000,
+      1800
+     ],
+     [
+      0,
+      1800
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос глухой",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      600
+     ],
+     [
+      1500,
+      0
+     ],
+     [
+      1500,
+      1500
+     ],
+     [
+      0,
+      1500
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос 3 колонки",
+  "spec": {
+   "width_mm": 2700,
+   "height_mm": 2400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2400
+       }
+      ]
+     },
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 2400
+       }
+      ]
+     },
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      600
+     ],
+     [
+      2700,
+      0
+     ],
+     [
+      2700,
+      2400
+     ],
+     [
+      0,
+      2400
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос с фрамугой",
+  "spec": {
+   "width_mm": 1600,
+   "height_mm": 2200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 700,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      500
+     ],
+     [
+      1600,
+      0
+     ],
+     [
+      1600,
+      2200
+     ],
+     [
+      0,
+      2200
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос крутой",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 2400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2400
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      1600
+     ],
+     [
+      1200,
+      0
+     ],
+     [
+      1200,
+      2400
+     ],
+     [
+      0,
+      2400
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос, сложность выключена",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      600
+     ],
+     [
+      1500,
+      0
+     ],
+     [
+      1500,
+      1500
+     ],
+     [
+      0,
+      1500
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false,
+   "complexity_off": true
+  }
+ },
+ {
+  "name": "Скос под ключ",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2000
+       }
+      ]
+     },
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 2000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      600
+     ],
+     [
+      1800,
+      0
+     ],
+     [
+      1800,
+      2000
+     ],
+     [
+      0,
+      2000
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": true
+  }
+ },
+ {
+  "name": "Скошенная дверь",
+  "spec": {
+   "width_mm": 1000,
+   "height_mm": 2600,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 400,
+        "hinge": "none"
+       },
+       {
+        "opening": "turn",
+        "size_mm": 2200,
+        "hinge": "left",
+        "door": true
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      200
+     ],
+     [
+      1000,
+      0
+     ],
+     [
+      1000,
+      2600
+     ],
+     [
+      0,
+      2600
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Скос 2 шт",
+  "spec": {
+   "width_mm": 1500,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 2,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      500
+     ],
+     [
+      1500,
+      0
+     ],
+     [
+      1500,
+      1500
+     ],
+     [
+      0,
+      1500
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Домик 2000×2400, боковины 1600, 2 части",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 2400,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2000
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "left",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      1000,
+      0
+     ],
+     [
+      2000,
+      800
+     ],
+     [
+      2000,
+      2400
+     ],
+     [
+      0,
+      2400
+     ],
+     [
+      0,
+      800
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Домик глухой",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      900,
+      0
+     ],
+     [
+      1800,
+      600
+     ],
+     [
+      1800,
+      2000
+     ],
+     [
+      0,
+      2000
+     ],
+     [
+      0,
+      600
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Домик 3 колонки",
+  "spec": {
+   "width_mm": 2700,
+   "height_mm": 2600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2600
+       }
+      ]
+     },
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 2600
+       }
+      ]
+     },
+     {
+      "size_mm": 900,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      1350,
+      0
+     ],
+     [
+      2700,
+      800
+     ],
+     [
+      2700,
+      2600
+     ],
+     [
+      0,
+      2600
+     ],
+     [
+      0,
+      800
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Домик с низкой крышей",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 1800,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2400
+       }
+      ]
+     },
+     {
+      "size_mm": 1400,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       },
+       {
+        "opening": "turn",
+        "hinge": "right",
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      1200,
+      0
+     ],
+     [
+      2400,
+      400
+     ],
+     [
+      2400,
+      1800
+     ],
+     [
+      0,
+      1800
+     ],
+     [
+      0,
+      400
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Домик несимметричный",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 2200,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      700,
+      0
+     ],
+     [
+      2000,
+      700
+     ],
+     [
+      2000,
+      2200
+     ],
+     [
+      0,
+      2200
+     ],
+     [
+      0,
+      700
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Домик-дверь",
+  "spec": {
+   "width_mm": 1200,
+   "height_mm": 2800,
+   "product": "door",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1200
+       }
+      ]
+     },
+     {
+      "size_mm": 2200,
+      "cells": [
+       {
+        "opening": "turn",
+        "hinge": "left",
+        "door": true,
+        "size_mm": 1200
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      600,
+      0
+     ],
+     [
+      1200,
+      600
+     ],
+     [
+      1200,
+      2800
+     ],
+     [
+      0,
+      2800
+     ],
+     [
+      0,
+      600
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Срезанные углы 2000×1500",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1500,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1500
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      300,
+      0
+     ],
+     [
+      1700,
+      0
+     ],
+     [
+      2000,
+      300
+     ],
+     [
+      2000,
+      1500
+     ],
+     [
+      0,
+      1500
+     ],
+     [
+      0,
+      300
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Срезанные углы, 2 части",
+  "spec": {
+   "width_mm": 2400,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "tilt_turn",
+        "hinge": "right",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      400,
+      0
+     ],
+     [
+      2000,
+      0
+     ],
+     [
+      2400,
+      400
+     ],
+     [
+      2400,
+      1600
+     ],
+     [
+      0,
+      1600
+     ],
+     [
+      0,
+      400
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Шестиугольник по точкам",
+  "spec": {
+   "width_mm": 2000,
+   "height_mm": 1600,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      500,
+      0
+     ],
+     [
+      1500,
+      0
+     ],
+     [
+      2000,
+      800
+     ],
+     [
+      1500,
+      1600
+     ],
+     [
+      500,
+      1600
+     ],
+     [
+      0,
+      800
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Домик, сложность выключена",
+  "spec": {
+   "width_mm": 1800,
+   "height_mm": 2000,
+   "product": "window",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "polygon",
+    "points": [
+     [
+      900,
+      0
+     ],
+     [
+      1800,
+      600
+     ],
+     [
+      1800,
+      2000
+     ],
+     [
+      0,
+      2000
+     ],
+     [
+      0,
+      600
+     ]
+    ]
+   }
+  },
+  "notes": "",
+  "selection": {
+   "system_id": "bkt77",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false,
+   "complexity_off": true
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×2500",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 2500,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1500,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×3000",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 3000,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2000,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2000,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2000,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2000,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2000,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×3001",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 3001,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2001,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2001,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2001,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2001,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2001,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×3500",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 3500,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2500,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×3800",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 3800,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2800,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×3801",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 3801,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2801,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2801,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2801,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2801,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2801,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×4200",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 4200,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3200,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3200,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3200,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3200,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3200,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×4500",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 4500,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3500,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3500,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5000×4800",
+  "spec": {
+   "width_mm": 5000,
+   "height_mm": 4800,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3800,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 3800,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 5300×3500, полоса 1200, створки 1300",
+  "spec": {
+   "width_mm": 5300,
+   "height_mm": 3500,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1060,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1200,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2300,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1060,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1200,
+        "hinge": "none"
+       },
+       {
+        "opening": "top_hung",
+        "size_mm": 1300,
+        "hinge": "top"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1060,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1200,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2300,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1060,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1200,
+        "hinge": "none"
+       },
+       {
+        "opening": "top_hung",
+        "size_mm": 1300,
+        "hinge": "top"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1060,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1200,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2300,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 с дверью",
+  "spec": {
+   "width_mm": 4000,
+   "height_mm": 3200,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2200,
+        "hinge": "none"
+       }
+      ]
+     },
+     {
+      "size_mm": 1600,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "turn",
+        "size_mm": 2200,
+        "hinge": "left",
+        "door": true,
+        "leaves": 2,
+        "joint": "shtulp",
+        "active": "right"
+       }
+      ]
+     },
+     {
+      "size_mm": 1200,
+      "cells": [
+       {
+        "opening": "fixed",
+        "size_mm": 1000,
+        "hinge": "none"
+       },
+       {
+        "opening": "fixed",
+        "size_mm": 2200,
+        "hinge": "none"
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 трапеция",
+  "spec": {
+   "width_mm": 4000,
+   "height_mm": 3000,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 3000
+       }
+      ]
+     },
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 3000
+       }
+      ]
+     },
+     {
+      "size_mm": 1000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 3000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "trapezoid",
+    "points": [
+     [
+      1000,
+      0
+     ],
+     [
+      3000,
+      0
+     ],
+     [
+      4000,
+      3000
+     ],
+     [
+      0,
+      3000
+     ]
+    ]
+   }
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 скос",
+  "spec": {
+   "width_mm": 4500,
+   "height_mm": 3600,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 3600
+       }
+      ]
+     },
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 3600
+       }
+      ]
+     },
+     {
+      "size_mm": 1500,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 3600
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "slope",
+    "points": [
+     [
+      0,
+      800
+     ],
+     [
+      4500,
+      0
+     ],
+     [
+      4500,
+      3600
+     ],
+     [
+      0,
+      3600
+     ]
+    ]
+   }
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ },
+ {
+  "name": "Фасад BKF 50 под ключ",
+  "spec": {
+   "width_mm": 3000,
+   "height_mm": 2800,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "rows",
+    "sections": [
+     {
+      "size_mm": 800,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     },
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       },
+       {
+        "opening": "top_hung",
+        "hinge": "top",
+        "size_mm": 1000
+       },
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 1000
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": true
+  }
+ },
+ {
+  "name": "Фасад BKF 50 треугольный",
+  "spec": {
+   "width_mm": 4000,
+   "height_mm": 2800,
+   "product": "facade",
+   "quantity": 1,
+   "layout": {
+    "split": "columns",
+    "sections": [
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2800
+       }
+      ]
+     },
+     {
+      "size_mm": 2000,
+      "cells": [
+       {
+        "opening": "fixed",
+        "hinge": "none",
+        "size_mm": 2800
+       }
+      ]
+     }
+    ]
+   },
+   "inward": true,
+   "shape": {
+    "kind": "triangle",
+    "points": [
+     [
+      2000,
+      0
+     ],
+     [
+      4000,
+      2800
+     ],
+     [
+      0,
+      2800
+     ]
+    ]
+   }
+  },
+  "notes": "BKF 50",
+  "selection": {
+   "system_id": "bkf50",
+   "fill_mm": 32,
+   "color_id": "ral7024",
+   "color_inside_id": "",
+   "installation": false
+  }
+ }
+]

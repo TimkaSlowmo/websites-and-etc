@@ -32,12 +32,21 @@ final class PricingEngineTests: XCTestCase {
     }
 
     func testMatchesReferenceCalculation() throws {
+        try checkCases("test-cases", count: 19)
+    }
+
+    /// 118 изделий всех видов (tools/variants.py): прямоугольные, двери, арки, треугольники, трапеции, скосы, «домики», фасады BKF 50.
+    func testMatchesVariants() throws {
+        try checkCases("variants", count: 121)
+    }
+
+    private func checkCases(_ file: String, count: Int) throws {
         let c = try catalog()
-        let url = try XCTUnwrap(bundle().url(forResource: "test-cases", withExtension: "json"))
+        let url = try XCTUnwrap(bundle().url(forResource: file, withExtension: "json"))
         let data = try Data(contentsOf: url)
         let cases = try JSONDecoder.snake.decode([Case].self, from: data)
         let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
-        XCTAssertEqual(cases.count, 19)
+        XCTAssertEqual(cases.count, count)
         for (t, r) in zip(cases, raw) {
             let e = try XCTUnwrap(r["expected"] as? [String: Any])
             let positions = t.offer.items.map { Position(spec: $0.spec, selection: $0.selection) }

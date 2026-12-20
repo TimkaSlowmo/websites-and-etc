@@ -470,16 +470,21 @@ test("ошибки: пользователю без внутренних дет�
 });
 
 // ---- Форма голосованием: прочтения + проверки контура + надписи ----
-import { decideShape, withShape, shapeNumbers, normalizeProbe } from "../src/index.js";
+import { decideShape, withShape, shapeNumbers, normalizeProbe, shapeConflict } from "../src/index.js";
 const rectRead = (W, H, extra = {}) => normalizeSpec({ width_mm: W, height_mm: H, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] }, ...extra });
 const pr = (outline, sizes = {}) => normalizeProbe({ outline, vertical_lines: 0, horizontal_lines: 0, panes: 1, sizes });
 
 test("decideShape: оба прочтения «прямоугольник», обе проверки — фигура → трапеция с прочитанными размерами", () => {
   const a = rectRead(2700, 1450), b = rectRead(2700, 1450);
-  const r = decideShape(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")], [2700, 1500, 1450]);
+  // Один конкретный голос + «какой-то многоугольник» — сомнение: решает вопрос-выбор
+  assert.deepStrictEqual(shapeConflict(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")]), ["rect", "trapezoid", "polygon"]);
+  assert.strictEqual(decideShape(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")], [2700, 1500, 1450], ["rect", "rect"]).shape, null);
+  const r = decideShape(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")], [2700, 1500, 1450], ["trapezoid", "trapezoid"]);
   assert.strictEqual(r.shape.kind, "trapezoid");
   assert.deepStrictEqual(shapeNumbers(r.shape).sort(), [1500, 2700]);
-  assert.strictEqual(r.votes, "read:rect,read:rect,probe:trapezoid,probe:polygon");
+  assert.strictEqual(r.votes, "read:rect,read:rect,probe:trapezoid,probe:polygon,choice:trapezoid,choice:trapezoid");
+  // Значок открывания принят за фигуру двумя проверками («многоугольник» без точек) — остаётся прямоугольник
+  assert.strictEqual(decideShape(a, [a, b], [pr("polygon"), pr("polygon")], [2700, 1450]).shape, null);
 });
 
 test("decideShape: «услуга гиба» на чертеже — арка, стрелка — верхний ряд", () => {
@@ -513,7 +518,7 @@ test("decideShape: большинство решает вид; форма про
   const r2 = decideShape(tri, [tri, rectRead(2100, 2300)], [pr("trapezoid", { top_mm: 900, bottom_mm: 2100 }), pr("trapezoid")], []);
   assert.strictEqual(r2.shape.kind, "trapezoid");
   // Многоугольник без точек → трапеция по выписанному размеру
-  const r3 = decideShape(rectRead(2700, 1450), [rectRead(2700, 1450)], [pr("polygon"), pr("polygon")], [2700, 1500, 1450]);
+  const r3 = decideShape(rectRead(2700, 1450), [rectRead(2700, 1450)], [pr("polygon"), pr("polygon")], [2700, 1500, 1450], ["polygon", "polygon"]);
   assert.strictEqual(r3.shape.kind, "trapezoid");
   assert.ok(shapeNumbers(r3.shape).includes(1500));
   assert.deepStrictEqual(withShape({ a: 1, shape: { kind: "arch" } }, null), { a: 1 });
@@ -545,7 +550,10 @@ test("форма: голоса разошлись → вопрос-выбор р
   assert.ok(r.votes.endsWith("choice:slope,choice:slope"));
   // Явное большинство — без вопроса
   const a = rectRead(2700, 1450);
-  assert.strictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "trapezoid", sizes: { top_mm: 2700, bottom_mm: 1500 } }), normalizeProbe({ outline: "trapezoid" })]), null);
+  const three = normalizeSpec({ width_mm: 2700, height_mm: 1450, shape: { kind: "trapezoid", top_mm: 2700, bottom_mm: 1500 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  assert.strictEqual(shapeConflict(three, [three, a], [normalizeProbe({ outline: "trapezoid", sizes: { top_mm: 2700, bottom_mm: 1500 } }), normalizeProbe({ outline: "trapezoid" })]), null);
+  // Две проверки за фигуру, оба прочтения — прямоугольник: сомнение, спрашиваем вместе с «прямоугольником»
+  assert.deepStrictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "trapezoid", sizes: { top_mm: 2700, bottom_mm: 1500 } }), normalizeProbe({ outline: "trapezoid" })]), ["rect", "trapezoid"]);
   // Прямоугольник — без вопроса
   assert.strictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "rect" }), normalizeProbe({ outline: "rect" })]), null);
   assert.ok(shapeTally([{ kind: "polygon", shape: null, src: "probe" }], false).polygon === 0.5);
@@ -569,4 +577,45 @@ test("analyze: голоса за вид разошлись → обе модел
   assert.strictEqual(calls.filter((c) => c === "choice").length, 2);
   assert.strictEqual(out.spec.shape.kind, "trapezoid");
   assert.deepStrictEqual(shapeNumbers(out.spec.shape).sort(), [1200, 2400]);
+});
+
+test("правдоподобие дверей: низкая «дверь» — окно; пара и высокая створка у пола в дверном изделии — дверные", () => {
+  const low = postFix(normalizeSpec({ width_mm: 1400, height_mm: 1500, product: "door", notes: "левая пассив., правая актив.",
+    layout: { split: "columns", sections: [{ size_mm: 1400, cells: [{ opening: "turn", door: true, leaves: 2, joint: "shtulp", active: "right" }] }] } }));
+  assert.strictEqual(low.product, "window");
+  assert.strictEqual(low.layout.sections[0].cells[0].door, false);
+  const pairDoor = postFix(normalizeSpec({ width_mm: 1800, height_mm: 2200, product: "door",
+    layout: { split: "columns", sections: [{ size_mm: 1800, cells: [{ opening: "turn", door: false, leaves: 2, joint: "impost", active: "right" }] }] } }));
+  assert.strictEqual(pairDoor.layout.sections[0].cells[0].door, true);
+  // Фрамуга над дверью не становится дверью, створка у пола — становится
+  const tr = postFix(normalizeSpec({ width_mm: 1000, height_mm: 2700, product: "door",
+    layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ opening: "tilt" }] }, { size_mm: 2200, cells: [{ opening: "turn", hinge: "left" }] }] } }));
+  assert.deepStrictEqual([tr.layout.sections[0].cells[0].door, tr.layout.sections[1].cells[0].door], [false, true]);
+  // Окно с высокой створкой не превращается в дверь
+  const win = postFix(normalizeSpec({ width_mm: 900, height_mm: 2100, product: "window", layout: { split: "columns", sections: [{ size_mm: 900, cells: [{ opening: "turn", hinge: "left" }] }] } }));
+  assert.strictEqual(win.layout.sections[0].cells[0].door, false);
+});
+
+test("активная створка по подписи внутри (проверка): одна пара, проверки не спорят", async () => {
+  const { applyActiveLeaf } = await import("../src/index.js");
+  const s = normalizeSpec({ width_mm: 1500, height_mm: 2100, product: "door", layout: { split: "columns", sections: [{ size_mm: 1500, cells: [{ opening: "turn", door: true, leaves: 2, joint: "shtulp", active: "right" }] }] } });
+  assert.strictEqual(applyActiveLeaf(s, [normalizeProbe({ outline: "rect", active_leaf: "left" }), normalizeProbe({ outline: "rect" })]).layout.sections[0].cells[0].active, "left");
+  assert.strictEqual(applyActiveLeaf(s, [normalizeProbe({ outline: "rect", active_leaf: "left" }), normalizeProbe({ outline: "rect", active_leaf: "right" })]).layout.sections[0].cells[0].active, "right");
+  assert.strictEqual(applyActiveLeaf(s, [null, null]), s);
+});
+
+test("поворотная ↔ поворотно-откидная по счёту двух проверок; двери не трогаем; неоднозначно — не трогаем", async () => {
+  const { applyOpeningCounts } = await import("../src/index.js");
+  const mk = (ops, door = false) => normalizeSpec({ width_mm: 700 * ops.length, height_mm: 1500, product: door ? "door" : "window",
+    layout: { split: "columns", sections: ops.map((o) => ({ size_mm: 700, cells: [{ opening: o, hinge: o === "fixed" ? "none" : "left", door }] })) } });
+  const pr2 = (tt, turn) => [normalizeProbe({ outline: "rect", tilt_turn_panes: tt, turn_panes: turn }), normalizeProbe({ outline: "rect", tilt_turn_panes: tt, turn_panes: turn })];
+  const ops = (s) => s.layout.sections.map((x) => x.cells[0].opening);
+  assert.deepStrictEqual(ops(applyOpeningCounts(mk(["turn", "fixed", "turn"]), pr2(2, 0))), ["tilt_turn", "fixed", "tilt_turn"]);
+  assert.deepStrictEqual(ops(applyOpeningCounts(mk(["tilt_turn", "tilt_turn"]), pr2(0, 2))), ["turn", "turn"]);
+  // Счёт не сходится однозначно — без изменений
+  assert.deepStrictEqual(ops(applyOpeningCounts(mk(["turn", "turn", "turn"]), pr2(2, 1))), ["turn", "turn", "turn"]);
+  // Проверки спорят — без изменений
+  assert.deepStrictEqual(ops(applyOpeningCounts(mk(["turn"]), [normalizeProbe({ tilt_turn_panes: 1 }), normalizeProbe({ tilt_turn_panes: 0 })])), ["turn"]);
+  // Двери не трогаем
+  assert.deepStrictEqual(ops(applyOpeningCounts(mk(["turn"], true), pr2(1, 0))), ["turn"]);
 });
