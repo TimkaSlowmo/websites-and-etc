@@ -468,3 +468,53 @@ test("ошибки: пользователю без внутренних дет�
   assert.strictEqual(res.status, 502);
   assert.ok(!out.message.includes("deadbeef"), out.message);
 });
+
+// ---- Форма голосованием: прочтения + проверки контура + надписи ----
+import { decideShape, withShape, shapeNumbers, normalizeProbe } from "../src/index.js";
+const rectRead = (W, H, extra = {}) => normalizeSpec({ width_mm: W, height_mm: H, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] }, ...extra });
+const pr = (outline, sizes = {}) => normalizeProbe({ outline, vertical_lines: 0, horizontal_lines: 0, panes: 1, sizes });
+
+test("decideShape: оба прочтения «прямоугольник», обе проверки — фигура → трапеция с прочитанными размерами", () => {
+  const a = rectRead(2700, 1450), b = rectRead(2700, 1450);
+  const r = decideShape(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")], [2700, 1500, 1450]);
+  assert.strictEqual(r.shape.kind, "trapezoid");
+  assert.deepStrictEqual(shapeNumbers(r.shape).sort(), [1500, 2700]);
+  assert.strictEqual(r.votes, "read:rect,read:rect,probe:trapezoid,probe:polygon");
+});
+
+test("decideShape: «услуга гиба» на чертеже — арка, стрелка — верхний ряд", () => {
+  const a = normalizeSpec({ width_mm: 1400, height_mm: 2600, info: [{ label: "услуга", value: "гиба" }],
+    layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ opening: "fixed" }] }, { size_mm: 2100, cells: [{ opening: "fixed" }] }] } });
+  const r = decideShape(a, [a, rectRead(1400, 2600)], [pr("rect"), pr("rect")], [1400, 2600, 500]);
+  assert.deepStrictEqual(r.shape, { kind: "arch", rise_mm: 500 });
+});
+
+test("decideShape: арка по двум проверкам без размеров — стрелка из верхнего ряда", () => {
+  const a = normalizeSpec({ width_mm: 1400, height_mm: 2600,
+    layout: { split: "rows", sections: [{ size_mm: 500, cells: [{ opening: "fixed" }] }, { size_mm: 2100, cells: [{ opening: "fixed" }] }] } });
+  const r = decideShape(a, [a, a], [pr("arch"), pr("arch")], [1400, 2600, 500]);
+  assert.deepStrictEqual(r.shape, { kind: "arch", rise_mm: 500 });
+});
+
+test("decideShape: прямоугольник остаётся прямоугольником; одна фигура против трёх прямоугольников — не верим", () => {
+  const a = rectRead(1500, 1500);
+  assert.strictEqual(decideShape(a, [a, a], [pr("rect"), pr("rect")], []).shape, null);
+  const tri = normalizeSpec({ width_mm: 2100, height_mm: 2300, shape: { kind: "triangle", apex_mm: 1050 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  assert.strictEqual(decideShape(tri, [tri, rectRead(2100, 2300)], [pr("rect"), pr("rect")], []).shape, null);
+  // С надписью «за сложность» — верим
+  const tri2 = { ...tri, notes: "за сложность" };
+  assert.strictEqual(decideShape(tri2, [tri2, rectRead(2100, 2300)], [pr("rect"), pr("rect")], []).shape.kind, "triangle");
+});
+
+test("decideShape: большинство решает вид; форма прочтения сохраняется, если вид совпал", () => {
+  const tri = normalizeSpec({ width_mm: 2100, height_mm: 2300, shape: { kind: "triangle", apex_mm: 800 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  const r = decideShape(tri, [tri, rectRead(2100, 2300)], [pr("triangle", { apex_mm: 1050 }), pr("rect")], []);
+  assert.deepStrictEqual(r.shape.points[0], [800, 0]);
+  const r2 = decideShape(tri, [tri, rectRead(2100, 2300)], [pr("trapezoid", { top_mm: 900, bottom_mm: 2100 }), pr("trapezoid")], []);
+  assert.strictEqual(r2.shape.kind, "trapezoid");
+  // Многоугольник без точек → трапеция по выписанному размеру
+  const r3 = decideShape(rectRead(2700, 1450), [rectRead(2700, 1450)], [pr("polygon"), pr("polygon")], [2700, 1500, 1450]);
+  assert.strictEqual(r3.shape.kind, "trapezoid");
+  assert.ok(shapeNumbers(r3.shape).includes(1500));
+  assert.deepStrictEqual(withShape({ a: 1, shape: { kind: "arch" } }, null), { a: 1 });
+});

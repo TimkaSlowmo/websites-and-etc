@@ -244,10 +244,25 @@ Return JSON only:
 {"outline": one of ${JSON.stringify(SHAPES)} — "rect" only if the outline is a plain rectangle with four right angles,
  "vertical_lines": how many vertical lines INSIDE the frame run all the way from the top edge to the bottom edge (do not count the outer frame, do not count shorter lines),
  "horizontal_lines": how many horizontal lines INSIDE the frame run all the way from the left edge to the right edge (do not count the outer frame, do not count shorter lines),
- "panes": how many separate glass areas (closed areas between lines) there are in total}`;
+ "panes": how many separate glass areas (closed areas between lines) there are in total,
+ "sizes": the outline sizes in mm taken from the dimensions written on the drawing (null if not written or not applicable):
+   "rise_mm" — arch: height of the curved top part (from the line where the curve starts up to its highest point),
+   "apex_mm" — triangle: distance from the left end of the bottom edge to the point right under the apex,
+   "top_mm", "bottom_mm" — trapezoid: length of the top edge and of the bottom edge,
+   "left_mm", "right_mm" — sloped top: height of the left side and of the right side}
+Outline kinds: "arch" = rounded (curved) top; "triangle" = three corners; "trapezoid" = top and bottom edges are horizontal but of different length, the sides are slanted; "slope" = vertical sides of different height and a slanted straight top; "polygon" = any other shape with straight edges (cut corners, five or more corners).`;
 const PROBE_SCHEMA = {
   type: "object",
-  properties: { outline: { type: "string", enum: SHAPES }, vertical_lines: { type: "integer" }, horizontal_lines: { type: "integer" }, panes: { type: "integer" } },
+  properties: {
+    outline: { type: "string", enum: SHAPES },
+    vertical_lines: { type: "integer" },
+    horizontal_lines: { type: "integer" },
+    panes: { type: "integer" },
+    sizes: {
+      type: "object",
+      properties: Object.fromEntries(["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm"].map((k) => [k, { type: ["number", "null"] }])),
+    },
+  },
   required: ["outline", "vertical_lines", "horizontal_lines", "panes"],
 };
 
@@ -290,7 +305,7 @@ async function runProbe(env, model, dataUri) {
         { role: "system", content: "You look at window/door sketches and reply with JSON only." },
         { role: "user", content: [{ type: "text", text: PROBE_PROMPT }, { type: "image_url", image_url: { url: dataUri } }] },
       ],
-      max_tokens: 300,
+      max_tokens: 400,
       temperature: 0.1,
     };
     if (withSchema) input.response_format = { type: "json_schema", json_schema: PROBE_SCHEMA };
@@ -313,7 +328,89 @@ export function normalizeProbe(p) {
     return v !== null && v !== "" && Number.isFinite(n) && n >= 0 && n <= 20 ? n : null;
   };
   const o = String(p.outline || "").toLowerCase();
-  return { outline: SHAPES.includes(o) ? o : null, v: int(p.vertical_lines), h: int(p.horizontal_lines), panes: int(p.panes) };
+  const sizes = {};
+  const raw = p.sizes && typeof p.sizes === "object" ? p.sizes : p;
+  for (const k of ["rise_mm", "apex_mm", "top_mm", "bottom_mm", "left_mm", "right_mm"]) {
+    const n = parseNum(raw[k]);
+    if (n !== null && Number.isFinite(n) && n > 0) sizes[k] = n;
+  }
+  return { outline: SHAPES.includes(o) ? o : null, v: int(p.vertical_lines), h: int(p.horizontal_lines), panes: int(p.panes), sizes };
+}
+
+const SHAPE_ORDER = ["arch", "triangle", "trapezoid", "slope", "polygon"];
+
+/** Форму с одного прочтения переносим на общие размеры итоговой схемы. */
+export function scaleShape(sh, w0, h0, W, H) {
+  if (!sh) return null;
+  if (sh.kind === "arch") return { kind: "arch", rise_mm: Math.min(sh.rise_mm, Math.floor(W / 2), H) };
+  if (!w0 || !h0 || (w0 === W && h0 === H)) return sh;
+  return { ...sh, points: sh.points.map(([x, y]) => [Math.round((x * W) / w0), Math.round((y * H) / h0)]) };
+}
+
+/** Размеры формы, которые обычно выписаны на чертеже: стрелка арки, верх/низ трапеции, высоты скоса. */
+export function shapeNumbers(sh) {
+  if (!sh) return [];
+  if (sh.kind === "arch") return [sh.rise_mm];
+  const pts = sh.points || [];
+  const ys = pts.map((q) => q[1]);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const span = (y) => { const xs = pts.filter((q) => q[1] === y).map((q) => q[0]); return xs.length >= 2 ? Math.max(...xs) - Math.min(...xs) : null; };
+  if (sh.kind === "trapezoid") return [span(minY), span(maxY)].filter((n) => n);
+  if (sh.kind === "slope") return [maxY - pts[0][1], maxY - pts[1][1]];
+  if (sh.kind === "triangle") return [pts[0][0]];
+  return [];
+}
+
+/**
+ * Форма изделия — отдельным голосованием: два прочтения чертежа, две короткие проверки контура и надписи
+ * («услуга гиба», «за сложность», углы в градусах). Модели чаще не замечают фигуру, чем выдумывают её,
+ * поэтому фигура ставится уже при двух голосах из четырёх (или одном голосе + надписи).
+ */
+export function decideShape(best, specs, probes, numbers) {
+  const W = best.width_mm, H = best.height_mm;
+  const text = [best, ...specs].flatMap(clauses).join(" ");
+  const archCue = /гиб|(^|[^а-яё])арк|арочн|\barch/.test(text);
+  const shapeCue = archCue || /сложност|\d\s*°|градус/.test(text);
+  const votes = [];
+  for (const sp of specs) votes.push({ kind: sp.shape ? sp.shape.kind : "rect", shape: scaleShape(sp.shape, sp.width_mm, sp.height_mm, W, H), src: "read" });
+  for (const pr of probes || []) {
+    if (!pr || !pr.outline) continue;
+    votes.push({ kind: pr.outline, shape: pr.outline === "rect" ? null : normalizeShape({ kind: pr.outline, ...pr.sizes }, W, H), src: "probe" });
+  }
+  const shaped = votes.filter((v) => v.kind !== "rect");
+  const rectVotes = votes.length - shaped.length;
+  const summary = votes.map((v) => `${v.src}:${v.kind}`).join(",");
+  const isShaped = shaped.length >= 2 || (shaped.length >= 1 && shapeCue) || archCue;
+  if (!isShaped) {
+    // Одно прочтение увидело фигуру, а остальные (не меньше трёх) — прямоугольник: скорее всего показалось
+    return { shape: best.shape && rectVotes < 3 ? best.shape : null, votes: summary };
+  }
+  const tally = {};
+  for (const v of shaped) tally[v.kind] = (tally[v.kind] || 0) + (v.src === "read" ? 1.1 : 1);
+  if (archCue) tally.arch = (tally.arch || 0) + 2;
+  const kinds = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || SHAPE_ORDER.indexOf(a) - SHAPE_ORDER.indexOf(b));
+  const fit = (sh) => shapeNumbers(sh).filter((n) => (numbers || []).includes(n)).length;
+  for (const kind of kinds) {
+    if (best.shape && best.shape.kind === kind) return { shape: best.shape, votes: summary };
+    const cands = shaped.filter((v) => v.kind === kind && v.shape && v.shape.kind === kind);
+    cands.sort((a, b) => fit(b.shape) - fit(a.shape) || (a.src === "read" ? -1 : 1) - (b.src === "read" ? -1 : 1));
+    let shape = cands.length ? cands[0].shape : normalizeShape({ kind }, W, H);
+    if ((kind === "trapezoid" || kind === "polygon") && !shape) {
+      // Многоугольник без точек и трапеция без размеров верха и низа — трапеция: короткая сторона —
+      // выписанный размер меньше ширины (иначе 60 %)
+      const n = (numbers || []).find((x) => x < W * 0.95 && x > W * 0.2 && x !== H);
+      shape = normalizeShape({ kind: "trapezoid", top_mm: n || Math.round(W * 0.6), bottom_mm: W }, W, H);
+    }
+    if (kind === "slope" && !shape) shape = normalizeShape({ kind, left_mm: Math.round(H * 0.7), right_mm: H }, W, H);
+    if (kind === "arch") {
+      // Стрелка арки — верхний ряд, если линия начала дуги нарисована
+      const lay = best.layout;
+      const top = lay.split === "rows" && lay.sections.length >= 2 ? lay.sections[0].size_mm : null;
+      if (top && top <= W / 2 + 1 && !(cands.length && fit(cands[0].shape))) shape = { kind: "arch", rise_mm: top };
+    }
+    if (shape) return { shape, votes: summary };
+  }
+  return { shape: best.shape || null, votes: summary };
 }
 
 /** Верим только тому, в чём две разные модели совпали. */
@@ -458,6 +555,9 @@ async function analyze(env, imageB64) {
   const [pa, pb] = await withTimeout(probes, 15000).catch(() => [null, null]);
   const probe = agreeProbes(pa, pb);
   let best = reconcile(specs, probe, agreed);
+  // Форма — отдельным голосованием (прочтения + проверки контура + надписи на чертеже)
+  const voted = decideShape(best, specs, [pa, pb], agreed);
+  best = postFix(withShape(best, voted.shape));
   // Сложное изделие (много частей, фигура, пары створок, сомнения) или расхождение с проверкой контура и линий —
   // второй проход: модель видит фото, оба прочтения и конкретные проблемы и исправляет схему.
   // Исправление берём, только если оно объективно лучше (больше совпадений с проверкой, больше выписанных размеров на месте).
@@ -475,8 +575,17 @@ async function analyze(env, imageB64) {
       refine = isQuotaError(e) ? "quota" : "failed";
     }
   }
-  best = postFix(best);
-  return { ...best, refine, ...(probe ? { probe } : {}), ms: Date.now() - started };
+  // Второй проход мог поменять общие размеры — пересчитываем форму на них, но голоса те же
+  best = postFix(withShape(best, decideShape(best, specs, [pa, pb], agreed).shape));
+  return { ...best, refine, ...(probe ? { probe } : {}), shape_votes: voted.votes, ms: Date.now() - started };
+}
+
+/** Схема с другой формой (null — прямоугольник). */
+export function withShape(s, shape) {
+  const out = { ...s };
+  if (shape) out.shape = shape;
+  else delete out.shape;
+  return out;
 }
 
 const sameReading = (a, b) => layoutKey(a.layout) === layoutKey(b.layout) && a.width_mm === b.width_mm && a.height_mm === b.height_mm && !a.shape === !b.shape;
