@@ -388,6 +388,43 @@ async function runShapeChoice(env, model, dataUri, kinds) {
   return n >= 1 && n <= tokens.length ? tokens[n - 1] : null;
 }
 
+/** Трапеция или скос: два вопроса «да/нет» про верх и бока — проще, чем выбор из описаний. */
+export const SHAPE_FEATURE_PROMPT = `Look only at the OUTER OUTLINE of the main window/door drawing on this sheet (ignore dimension lines, text and the lines inside the frame). Answer two questions about the outline:
+"top_horizontal": is the TOP edge horizontal — flat and parallel to the bottom edge? (true / false)
+"sides_vertical": are BOTH the left edge and the right edge vertical? (true / false)
+Answer with JSON only: {"top_horizontal": true or false, "sides_vertical": true or false}`;
+
+/** Ответ на вопрос про верх и бока → вид фигуры (или null, если ответ ни на что не похож). */
+export function featureKind(a) {
+  if (!a || typeof a !== "object") return null;
+  const yes = (v) => v === true || /^(true|yes|да)$/i.test(String(v));
+  const no = (v) => v === false || /^(false|no|нет)$/i.test(String(v));
+  if (no(a.top_horizontal) && yes(a.sides_vertical)) return "slope";
+  if (yes(a.top_horizontal) && no(a.sides_vertical)) return "trapezoid";
+  return null;
+}
+
+async function runShapeFeatures(env, model, dataUri) {
+  const input = {
+    messages: [
+      { role: "system", content: "You look at window/door sketches and reply with JSON only." },
+      { role: "user", content: [{ type: "text", text: SHAPE_FEATURE_PROMPT }, { type: "image_url", image_url: { url: dataUri } }] },
+    ],
+    max_tokens: 60,
+    temperature: 0,
+  };
+  Object.assign(input, MODEL_EXTRA[model] || {});
+  const res = await env.AI.run(model, input);
+  return featureKind(extractJson(res && typeof res.response === "object" && res.response !== null ? res.response : responseText(res)));
+}
+
+/** Нужен ли вопрос «трапеция или скос»: оба вида в голосах и разница невелика. */
+export function needsFeatureCheck(best, specs, probes, choices) {
+  const { shaped, archCue } = shapeVotes(best, specs, probes, choices);
+  const t = shapeTally(shaped, archCue);
+  return (t.trapezoid || 0) > 0 && (t.slope || 0) > 0 && Math.abs(t.trapezoid - t.slope) < 2.5;
+}
+
 /** Голоса за вид фигуры: многоугольник без точек — лишь «какая-то фигура», вид он почти не решает. */
 export function shapeTally(shaped, archCue) {
   const tally = {};
@@ -654,6 +691,11 @@ async function analyze(env, imageB64) {
   let choices = [];
   const conflict = shapeConflict(best, specs, [pa, pb]);
   if (conflict) choices = await withTimeout(Promise.all([m1, m2].map((m) => runShapeChoice(env, m, dataUri, conflict).catch(() => null))), 20000).catch(() => []);
+  // Трапеция или скос — модели путают их чаще всего: два вопроса «да/нет» обеим моделям
+  if (needsFeatureCheck(best, specs, [pa, pb], choices)) {
+    const extra = await withTimeout(Promise.all([m1, m2].map((m) => runShapeFeatures(env, m, dataUri).catch(() => null))), 20000).catch(() => []);
+    choices = [...choices, ...extra];
+  }
   const voted = decideShape(best, specs, [pa, pb], agreed, choices);
   best = applyOpeningCounts(applyActiveLeaf(postFix(withShape(best, voted.shape)), [pa, pb]), [pa, pb]);
   // Сложное изделие (много частей, фигура, пары створок, сомнения) или расхождение с проверкой контура и линий —

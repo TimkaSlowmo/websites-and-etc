@@ -630,3 +630,18 @@ test("скос из вопроса-выбора: «выше слева/спра�
   assert.strictEqual(r.shape.kind, "slope");
   assert.deepStrictEqual(shapeNumbers(r.shape), [1800, 1200]);
 });
+
+test("трапеция или скос: вопросы «верх горизонтальный?» и «бока вертикальные?»", async () => {
+  const { featureKind, needsFeatureCheck } = await import("../src/index.js");
+  assert.strictEqual(featureKind({ top_horizontal: false, sides_vertical: true }), "slope");
+  assert.strictEqual(featureKind({ top_horizontal: "true", sides_vertical: "false" }), "trapezoid");
+  assert.strictEqual(featureKind({ top_horizontal: true, sides_vertical: true }), null);
+  assert.strictEqual(featureKind(null), null);
+  const tr = normalizeSpec({ width_mm: 2700, height_mm: 2400, shape: { kind: "trapezoid", top_mm: 1800, bottom_mm: 2700 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  const sl = normalizeSpec({ width_mm: 2700, height_mm: 2400, shape: { kind: "slope", left_mm: 1800, right_mm: 2400 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
+  assert.strictEqual(needsFeatureCheck(tr, [tr, sl], [pr("polygon"), pr("rect")], ["trapezoid", "slope_r"]), true);
+  // Два ответа «скос» решают в его пользу
+  const r = decideShape(tr, [tr, sl], [pr("polygon"), pr("rect")], [2700, 2400, 1800], ["trapezoid", "slope_r", "slope", "slope"]);
+  assert.strictEqual(r.shape.kind, "slope");
+  assert.strictEqual(needsFeatureCheck(tr, [tr, tr], [pr("trapezoid"), pr("rect")], []), false);
+});
