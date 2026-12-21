@@ -353,14 +353,21 @@ const KIND_TEXT = {
   rect: "rectangle — four right angles",
   arch: "arch — a rounded (curved) top",
   triangle: "triangle — exactly three corners: two slanted sides go from the top point all the way down to the two bottom corners; NO vertical side walls, NO flat top",
-  trapezoid: "trapezoid — a flat horizontal top and a flat bottom of different length, BOTH sides slanted",
-  slope: "sloped top — BOTH sides vertical but of different height, one straight slanted top edge",
-  polygon: "house or other polygon — e.g. vertical side walls going down to the bottom with a pointed gable roof on top (five corners), or cut corners",
+  trapezoid: "trapezoid — the TOP edge is HORIZONTAL (flat) and longer or shorter than the bottom; the left and right sides are slanted",
+  slope_l: "sloped top, higher on the LEFT — the left and right sides are VERTICAL, the left side is taller; the top is ONE straight line going down from the left to the right (not horizontal)",
+  slope_r: "sloped top, higher on the RIGHT — the left and right sides are VERTICAL, the right side is taller; the top is ONE straight line going up from the left to the right (not horizontal)",
+  polygon: "house — two vertical walls of the SAME height and a roof of TWO slanted lines meeting at a peak (five corners); or another polygon with cut corners",
 };
+// Варианты, которые модели путают между собой: спрашиваем вместе
+const CONFUSED = { trapezoid: ["slope"], slope: ["trapezoid", "polygon"], polygon: ["slope", "triangle"], triangle: ["polygon"] };
+const choiceKind = (t) => (t && t.startsWith("slope") ? "slope" : t);
 
 /** Короткий вопрос-выбор, когда голоса за вид фигуры разошлись: сравнивать модели умеют лучше, чем описывать. */
+/** «Скос» в вопросе — двумя вариантами: выше слева / выше справа (так модель заодно скажет, где высокая сторона). */
+export const choiceTokens = (kinds) => kinds.flatMap((k) => (k === "slope" ? ["slope_l", "slope_r"] : [k]));
+
 export const SHAPE_CHOICE_PROMPT = (kinds) => `Look only at the OUTER OUTLINE of the main window/door drawing on this sheet (ignore dimension lines, text and the lines inside the frame). Which description fits the outline best?
-${kinds.map((k, i) => `${i + 1}) ${KIND_TEXT[k]}`).join("\n")}
+${choiceTokens(kinds).map((k, i) => `${i + 1}) ${KIND_TEXT[k]}`).join("\n")}
 Answer with JSON only: {"answer": <number of the description>}`;
 
 async function runShapeChoice(env, model, dataUri, kinds) {
@@ -377,7 +384,8 @@ async function runShapeChoice(env, model, dataUri, kinds) {
   const raw = res && typeof res.response === "object" && res.response !== null ? res.response : responseText(res);
   let n = null;
   try { n = parseNum(extractJson(raw).answer); } catch { const m = String(raw).match(/\d/); n = m ? Number(m[0]) : null; }
-  return n >= 1 && n <= kinds.length ? kinds[n - 1] : null;
+  const tokens = choiceTokens(kinds);
+  return n >= 1 && n <= tokens.length ? tokens[n - 1] : null;
 }
 
 /** Голоса за вид фигуры: многоугольник без точек — лишь «какая-то фигура», вид он почти не решает. */
@@ -400,9 +408,10 @@ export function shapeConflict(best, specs, probes) {
   const kinds = Object.keys(tally).filter((k) => k !== "rect").sort((a, b) => tally[b] - tally[a] || SHAPE_ORDER.indexOf(a) - SHAPE_ORDER.indexOf(b));
   if (!kinds.length) return null;
   // Сомнение «фигура или прямоугольник» — спрашиваем с прямоугольником (но не при надписи «гиб» — это арка)
-  if (score < 2.5 && !archCue) return ["rect", ...kinds.slice(0, 3)];
+  const withConfused = (ks) => [...new Set(ks.flatMap((k) => [k, ...(CONFUSED[k] || [])]))].slice(0, 4);
+  if (score < 2.5 && !archCue) return ["rect", ...withConfused(kinds.slice(0, 2))];
   if (kinds.length < 2 || tally[kinds[0]] - tally[kinds[1]] >= 1) return null;
-  return kinds.slice(0, 3);
+  return withConfused(kinds.slice(0, 2));
 }
 
 /** Форму с одного прочтения переносим на общие размеры итоговой схемы. */
@@ -444,7 +453,7 @@ function shapeVotes(best, specs, probes, choices) {
     const sh = pr.outline === "rect" ? null : normalizeShape({ kind: pr.outline, ...pr.sizes }, W, H);
     votes.push({ kind: sh ? sh.kind : pr.outline, shape: sh, src: "probe" });
   }
-  for (const k of choices || []) if (k) votes.push({ kind: k, shape: null, src: "choice" });
+  for (const k of choices || []) if (k) votes.push({ kind: choiceKind(k), side: k === "slope_l" ? "left" : k === "slope_r" ? "right" : null, shape: null, src: "choice" });
   // Вес голоса «фигура»: конкретный вид (с размерами) — 1, «какой-то многоугольник» без точек — 0,4
   // (модели путают значок открывания — треугольник внутри стекла — и перспективу фото с контуром)
   const weight = (v) => (v.kind === "polygon" && !(v.shape && v.shape.kind === "polygon") ? 0.4 : 1);
@@ -479,7 +488,14 @@ export function decideShape(best, specs, probes, numbers, choices) {
       const n = (numbers || []).find((x) => x < W * 0.95 && x > W * 0.2 && x !== H);
       shape = normalizeShape({ kind: "trapezoid", top_mm: n || Math.round(W * 0.6), bottom_mm: W }, W, H);
     }
-    if (kind === "slope" && !shape) shape = normalizeShape({ kind, left_mm: Math.round(H * 0.7), right_mm: H }, W, H);
+    if (kind === "slope" && (!shape || !cands.length)) {
+      // Скос по вопросу-выбору: высокая сторона — по ответам, низкая — выписанный размер меньше высоты (не размер колонки/ряда)
+      const sides = votes.filter((v) => v.src === "choice" && v.side).map((v) => v.side);
+      const left = sides.filter((x) => x === "left").length, right = sides.length - left;
+      const used = new Set(best.layout.sections.map((x) => x.size_mm));
+      const low = (numbers || []).find((x) => x < H * 0.95 && x > H * 0.2 && x !== W && !used.has(x)) || Math.round(H * 0.7);
+      shape = normalizeShape(left > right ? { kind, left_mm: H, right_mm: low } : { kind, left_mm: low, right_mm: H }, W, H);
+    }
     if (kind === "arch") {
       // Стрелка арки — верхний ряд, если линия начала дуги нарисована
       const lay = best.layout;

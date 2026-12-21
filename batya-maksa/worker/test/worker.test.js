@@ -477,7 +477,7 @@ const pr = (outline, sizes = {}) => normalizeProbe({ outline, vertical_lines: 0,
 test("decideShape: оба прочтения «прямоугольник», обе проверки — фигура → трапеция с прочитанными размерами", () => {
   const a = rectRead(2700, 1450), b = rectRead(2700, 1450);
   // Один конкретный голос + «какой-то многоугольник» — сомнение: решает вопрос-выбор
-  assert.deepStrictEqual(shapeConflict(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")]), ["rect", "trapezoid", "polygon"]);
+  assert.deepStrictEqual(shapeConflict(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")]), ["rect", "trapezoid", "slope", "polygon", "triangle"]);
   assert.strictEqual(decideShape(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")], [2700, 1500, 1450], ["rect", "rect"]).shape, null);
   const r = decideShape(a, [a, b], [pr("trapezoid", { top_mm: 2700, bottom_mm: 1500 }), pr("polygon")], [2700, 1500, 1450], ["trapezoid", "trapezoid"]);
   assert.strictEqual(r.shape.kind, "trapezoid");
@@ -553,7 +553,7 @@ test("форма: голоса разошлись → вопрос-выбор р
   const three = normalizeSpec({ width_mm: 2700, height_mm: 1450, shape: { kind: "trapezoid", top_mm: 2700, bottom_mm: 1500 }, layout: { split: "columns", sections: [{ cells: [{ opening: "fixed" }] }] } });
   assert.strictEqual(shapeConflict(three, [three, a], [normalizeProbe({ outline: "trapezoid", sizes: { top_mm: 2700, bottom_mm: 1500 } }), normalizeProbe({ outline: "trapezoid" })]), null);
   // Две проверки за фигуру, оба прочтения — прямоугольник: сомнение, спрашиваем вместе с «прямоугольником»
-  assert.deepStrictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "trapezoid", sizes: { top_mm: 2700, bottom_mm: 1500 } }), normalizeProbe({ outline: "trapezoid" })]), ["rect", "trapezoid"]);
+  assert.deepStrictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "trapezoid", sizes: { top_mm: 2700, bottom_mm: 1500 } }), normalizeProbe({ outline: "trapezoid" })]), ["rect", "trapezoid", "slope"]);
   // Прямоугольник — без вопроса
   assert.strictEqual(shapeConflict(a, [a, a], [normalizeProbe({ outline: "rect" }), normalizeProbe({ outline: "rect" })]), null);
   assert.ok(shapeTally([{ kind: "polygon", shape: null, src: "probe" }], false).polygon === 0.5);
@@ -618,4 +618,15 @@ test("поворотная ↔ поворотно-откидная по счёт
   assert.deepStrictEqual(ops(applyOpeningCounts(mk(["turn"]), [normalizeProbe({ tilt_turn_panes: 1 }), normalizeProbe({ tilt_turn_panes: 0 })])), ["turn"]);
   // Двери не трогаем
   assert.deepStrictEqual(ops(applyOpeningCounts(mk(["turn"], true), pr2(1, 0))), ["turn"]);
+});
+
+test("скос из вопроса-выбора: «выше слева/справа», низкая сторона — выписанный размер", async () => {
+  const { choiceTokens, SHAPE_CHOICE_PROMPT } = await import("../src/index.js");
+  assert.deepStrictEqual(choiceTokens(["rect", "trapezoid", "slope"]), ["rect", "trapezoid", "slope_l", "slope_r"]);
+  assert.ok(SHAPE_CHOICE_PROMPT(["rect", "slope"]).includes("3) sloped top, higher on the RIGHT"));
+  // Как на эскизе «скос, левая выше»: прочтения — трапеция и прямоугольник, ответы — «выше слева»
+  const tr = normalizeSpec({ width_mm: 2000, height_mm: 1800, shape: { kind: "trapezoid", top_mm: 1400, bottom_mm: 2000 }, layout: { split: "columns", sections: [{ size_mm: 1000, cells: [{ opening: "tilt_turn" }] }, { size_mm: 1000, cells: [{ opening: "fixed" }] }] } });
+  const r = decideShape(tr, [tr, rectRead(2000, 1800)], [pr("trapezoid"), pr("rect")], [2000, 1800, 1200, 1000], ["slope_l", "slope_l"]);
+  assert.strictEqual(r.shape.kind, "slope");
+  assert.deepStrictEqual(shapeNumbers(r.shape), [1800, 1200]);
 });
